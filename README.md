@@ -26,8 +26,16 @@ judges.
 - Play or **spectate** from one join form.
 - **Proportional kicks**: a majority of the other connected players must vote
   (2→1, 3→2, 4→2, 5→3); votes toggle and clear on disconnect.
-- A big, sun-yellow **copy invite link** button at the top of the room; it
-  swaps to `✓ link copied` and throws an ink-edged confetti burst.
+- **Emoji identity:** everyone picks a party emoji from a 20-option picker; it
+  is stored with the player and shown next to their name, in the room’s
+  presence row, in the spotlight (`🐙 Eshaan is guessing`), in the action copy
+  and in the round log.
+- A big, gradient **copy invite link** button at the top of the room; it swaps
+  to `✓ link copied`, throws an ink-edged confetti burst, and uses the native
+  share sheet on touch devices.
+- **Festive gradients** everywhere: a party-coloured page wash, a confetti dot
+  field, gradient panels, buttons, stat stubs, the word card, kickers and the
+  display type.
 - A rebuilt game board: scoreboard stubs, a spotlight stage with phase rail and
   timer ring, a **clue wall** of player lines, and one right-hand rail for the
   room facts, round log, settings and rules. No duplicate header menu.
@@ -42,6 +50,9 @@ judges.
   landing, gate and game.
 - No native `<select>`, `<details>`, `<input type=range>`, checkboxes, prompts
   or popups.
+- Popovers are never invisible: disclosure bodies and dropdown menus animate
+  position/height only, so a throttled tab can never leave an open-but-blank
+  panel.
 - Everything animated: phase stamps, word flips, count-ups, slider, disclosures,
   timer ring, confetti, verdict shakes.
 

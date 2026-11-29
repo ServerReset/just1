@@ -84,6 +84,33 @@ always hangs from its own button, matches its width and closes on pick, outside
 click or Escape. Disclosures animate height and opacity in both directions and
 fall back to instant for reduced-motion or hidden tabs.
 
+## Emoji identity
+
+```js
+UI.emoji({ value: "🦄" });   // 20-button picker + hidden #j-emoji
+UI.EMOJI;                    // the same allowlist the server validates
+```
+
+The picker renders one `button` per emoji in a 10-column grid; the chosen one
+carries a sun→mint gradient. The server stores the emoji on the player and
+returns it in `players[]` and `activeEmoji`, so the client renders it next to
+the name (`.pemoji`), in the presence row (`.face-row`), in the spotlight, in
+action copy and in the round log.
+
+## Gradients
+
+The party layer is CSS only:
+
+- `body` — three large radial washes (sun, sky, mint) over `--paper`.
+- `.party-field` — a fixed, slowly drifting confetti dot field at 35% opacity.
+- `.panel`, `.disc` — a warm corner radial plus a white→paper linear base.
+- `--sun` / `--mint` / `--rust` / `--sky` buttons and stat stubs use 135–145°
+  linear gradients; the copy button uses a sun→mint sweep.
+- Display italics use gradient text via `background-clip: text`.
+
+Add a new gradient by reusing the palette variables; never hard-code a fifth
+accent.
+
 ## Atoms and shared content
 
 ```js
@@ -99,6 +126,8 @@ typography are identical in both places. Add a rule in one file, not two.
 
 - No native `<select>`, `<details>`, `<input type=range>`, checkboxes, `prompt`,
   `alert`, `confirm` or modal popups.
+- Never animate a popover's `opacity` from 0. Visibility or height only, so an
+  open popover can never render blank when a tab throttles rAF.
 - A new list line is a `UI.row`, never a bespoke `<div class="something-row">`.
 - A new card is a `UI.panel`.
 - A new clickable is a `UI.button`.

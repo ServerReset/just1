@@ -32,6 +32,24 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
   board; `16px` between stage and clue wall.
 - `document.documentElement.scrollWidth === clientWidth` at 1180px and 390px.
 
+### Popovers (regression)
+
+- Every disclosure opens to a non-zero height and stays open after the 380 ms
+  animation (`#rulesPanel 380`, `#privacyPanel 173`, `#creditsPanel 44`,
+  `#moreOptions 73`, `#roomManage 203`, `#roomRules 587` measured).
+- The mode menu is `visibility: visible`, `opacity: 1` and has non-zero height
+  the moment it opens; it closes on outside click.
+- No popover depends on an opacity transition, so a throttled tab cannot show
+  an open-but-blank panel.
+
+### Emoji identity
+
+- Picker has 20 buttons in 10 columns; clicking one updates the hidden
+  `#j-emoji`, the `.on` state and `localStorage.just1.emoji`.
+- After join, `state.players[].emoji` matches the pick, the player row shows it
+  after the name, and `#faceRow` lists everyone’s emoji.
+- Spotlight, action copy and history carry the active player’s emoji.
+
 ### Controls
 
 - Slider tick/keyboard updates the hidden `#j-diff` and label.
@@ -39,6 +57,8 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
   `#j-mode`; the selected option carries `✓`.
 - Disclosure heads are rows; body animates open and closed.
 - Theme row swaps `☾`/`☀` and repaints the page.
+- Gradient layer present: body `background-image`, `.panel`, `.stat`, `.stage`,
+  `.word-big` and `.copy-link` all report a gradient; `.party-field` animates.
 
 ### Landing
 

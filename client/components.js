@@ -89,6 +89,15 @@
     return `<span class="avatar c${Math.abs(hue) % 4} ${size}">${esc((name || "?").slice(0, 1).toUpperCase())}</span>`;
   };
 
+  // emoji identity: one picker, one chip
+  const EMOJI = ["🎉", "🥳", "🎈", "🍕", "🦄", "🐙", "🐸", "🌈", "🔥", "🍄", "🎸", "🚀", "🦖", "🍩", "🧠", "👾", "🐝", "🌮", "🍒", "⚡"];
+  UI.EMOJI = EMOJI;
+  UI.emoji = ({ value = EMOJI[0] } = {}) => `
+    <div class="emoji-pick" data-emoji-pick>
+      <input type="hidden" id="j-emoji" name="emoji" value="${esc(value)}">
+      ${EMOJI.map((e) => `<button type="button" class="emoji-btn ${e === value ? "on" : ""}" data-emoji="${e}" aria-pressed="${e === value}" aria-label="pick ${e}">${e}</button>`).join("")}
+    </div>`;
+
   // ── shared content blocks (identical on the landing and in the game) ────
   const RULES = [
     ["Write one word", "Everyone but the guesser writes a single clue. Keep it to yourself."],
@@ -219,6 +228,22 @@
   }
 
   document.addEventListener("click", (ev) => {
+    const em = ev.target.closest("[data-emoji]");
+    if (em) {
+      const wrap = em.closest("[data-emoji-pick]");
+      const input = wrap.querySelector("input[type=hidden]");
+      input.value = em.dataset.emoji;
+      wrap.querySelectorAll("[data-emoji]").forEach((b) => {
+        const on = b === em;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on);
+      });
+      em.classList.remove("pop");
+      void em.offsetWidth;
+      em.classList.add("pop");
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
     const btn = ev.target.closest("[data-select-btn]");
     if (btn) {
       const el = btn.closest("[data-select]");
@@ -255,8 +280,8 @@
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || document.hidden) {
       el.classList.toggle("open", next);
-      body.style.height = "";
-      body.style.opacity = "";
+      body.style.height = next ? "auto" : "0px";
+      body.style.opacity = next ? "1" : "0";
       head.setAttribute("aria-expanded", next);
       return;
     }
@@ -269,7 +294,7 @@
       void body.offsetHeight;
       body.style.height = h + "px";
       body.style.opacity = "1";
-      el._anim = setTimeout(() => { body.style.height = ""; body.style.opacity = ""; }, 380);
+      el._anim = setTimeout(() => { body.style.height = "auto"; body.style.opacity = "1"; }, 380);
     } else {
       body.style.height = h + "px";
       body.style.opacity = "1";
@@ -277,7 +302,7 @@
       el.classList.remove("open");
       body.style.height = "0px";
       body.style.opacity = "0";
-      el._anim = setTimeout(() => { body.style.height = ""; body.style.opacity = ""; }, 380);
+      el._anim = setTimeout(() => { body.style.height = "0px"; body.style.opacity = "0"; }, 380);
     }
     head.setAttribute("aria-expanded", next);
   }

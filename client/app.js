@@ -51,6 +51,8 @@
     scoreSig: "",
     lastWord: "",
     rows: new Map(),
+    emoji: "",
+    faceSig: "",
   };
 
   document.documentElement.dataset.theme = S.theme;
@@ -71,6 +73,8 @@
 
   const store = (k, v) => { try { localStorage.setItem("just1." + k, v || ""); } catch (e) { /* private */ } };
   const load = (k) => { try { return localStorage.getItem("just1." + k) || ""; } catch (e) { return ""; } };
+  S.emoji = load("emoji") || UI.EMOJI[Math.floor(Math.random() * UI.EMOJI.length)];
+  store("emoji", S.emoji);
   const phaseLabel = (s) => PHASES[s.phase] || s.phase;
   const setText = (el, v) => { const t = String(v ?? ""); if (el.textContent !== t) el.textContent = t; };
   const setHidden = (el, v) => { if (el.hidden !== v) el.hidden = v; };
@@ -155,18 +159,6 @@
     document.body.classList.toggle("has-bottombar", on);
   }
 
-  function setModeHint() {
-    const el = $("#j-mode");
-    const hint = $("#mode-hint");
-    if (!el || !hint) return;
-    const map = {
-      one: "Duplicate clues are hidden.",
-      two: "Only clues written exactly twice survive.",
-      schelling: "The most common clue survives.",
-    };
-    setText(hint, map[el.value] || map.one);
-  }
-
   // ── splash ──────────────────────────────────────────────────────────────
   function renderSplash() {
     showBottomBar(true);
@@ -192,7 +184,7 @@
     const roomControl = `<div class="input-dice"><input id="j-room" name="room" maxlength="32" placeholder="pick a room" required><button class="dice" type="button" data-act="dice" title="Surprise me" aria-label="Random room name">⚄</button></div>`;
     const nameControl = `<input id="j-name" name="name" maxlength="24" value="${esc(load("name"))}" placeholder="your name">`;
     const modeControl = UI.select({ id: "modeSelect", inputId: "j-mode", name: "mode", options: modeOptions, value: "one" });
-    const moreBody = field({ label: "custom words", control: `<input id="j-custom" name="custom" placeholder="comma, separated">`, hint: "Overrides the difficulty list." });
+    const moreBody = field({ label: "custom words", control: `<input id="j-custom" name="custom" placeholder="comma, separated">` });
 
     const ticket = UI.panel({
       cls: "ticket",
@@ -200,12 +192,13 @@
         ${UI.segmented({ kind: "intent", value: "play", options: [{ id: "play", label: "Play" }, { id: "spectate", label: "Spectate" }] })}
         <input type="hidden" id="j-intent" name="intent" value="play">
         <div class="field-row">
-          ${field({ label: "room", control: roomControl, hint: "Or roll a name." })}
+          ${field({ label: "room", control: roomControl })}
           ${field({ label: "name", control: nameControl, cls: "play-only" })}
         </div>
+        ${field({ label: "your emoji", cls: "play-only", control: UI.emoji({ value: S.emoji }) })}
         ${UI.slider({ id: "diffSlider", inputId: "j-diff", name: "difficulty", min: 1, max: 5, value: 1, label: "difficulty", steps: sliderSteps, cls: "play-only" })}
         ${field({ label: "timer", cls: "play-only", control: `${UI.segmented({ kind: "pace", options: paceOptions, value: defaultPace })}<input type="hidden" id="j-pace" name="pace" value="${esc(defaultPace)}">` })}
-        ${field({ label: "mode", cls: "play-only", control: modeControl, hint: "Duplicate clues are hidden.", hintId: "mode-hint" })}
+        ${field({ label: "mode", cls: "play-only", control: modeControl })}
         <div class="fold-inline play-only">${UI.disclosure({ id: "moreOptions", title: "more options", cls: "mini", body: moreBody })}</div>
         ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
       </form>`,
@@ -225,7 +218,8 @@
             body: `<span class="kicker">a round, roughly</span>
               <div class="demo-word">APPLE</div>
               <div class="demo-clues"><span>red</span><span class="gone">fruit</span><span>pie</span><span>newton</span></div>
-              <p class="demo-note">“fruit” got written twice. <b>Gone.</b></p>`,
+              <p class="demo-note">“fruit” got written twice. <b>Gone.</b></p>
+              <div class="demo-faces" aria-hidden="true">${["🎉", "🦄", "🐙", "🌈"].map((e) => `<span class="face">${e}</span>`).join("")}</div>`,
           })}
         </section>
       </div>
@@ -238,7 +232,6 @@
         <div class="join-copy">
           <span class="kicker rise">take a seat</span>
           <h2 class="join-title rise">Pick a room. <em>Go.</em></h2>
-          <p class="join-lede">Same room, same name, same seat. No accounts.</p>
         </div>
         ${ticket}
       </section>
@@ -248,7 +241,6 @@
         ${UI.disclosure({ id: "creditsPanel", title: "Credits", body: UI.credits() })}
       </section>`;
     setPace(defaultPace);
-    setModeHint();
     setIntent("play");
     updateThemeGlyphs();
     setTimeout(() => $$(".rise", view).forEach((el) => el.classList.add("in")), 30);
@@ -298,6 +290,7 @@
               ${UI.segmented({ kind: "intent", value: "play", options: [{ id: "play", label: "Play" }, { id: "spectate", label: "Spectate" }] })}
               <input type="hidden" id="j-intent" name="intent" value="play">
               ${field({ label: "name", cls: "play-only", control: `<input id="j-name" name="name" maxlength="24" value="${esc(prefill)}" placeholder="your name">` })}
+              ${field({ label: "your emoji", cls: "play-only", control: UI.emoji({ value: S.emoji }) })}
               ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
               <div class="form-foot">${UI.button({ label: "back home", act: "home", tone: "ghost", size: "sm" })}</div>
             </form>`,
@@ -347,6 +340,7 @@
         custom: opts?.custom,
         pace: opts?.pace,
         timer: opts?.timer,
+        emoji: S.emoji || load("emoji"),
       });
       S.token = data.token;
       S.name = data.name;
@@ -570,6 +564,7 @@
             <span class="chip-rule" aria-hidden="true"></span>
             <span class="round-tag" id="roundTag">round 1</span>
             <span class="round-tag ghost" id="specTag" hidden>spectating</span>
+            <span class="face-row" id="faceRow" aria-hidden="true"></span>
           </div>
           ${UI.button({ label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg> copy invite link`, act: "copy", cls: "copy-link" })}
         </header>
@@ -615,6 +610,7 @@
     R.histList = $("#histList");
     R.specCount = $("#specCount");
     R.clueCount = $("#clueCount");
+    R.faceRow = $("#faceRow");
     R.timerFill.style.strokeDasharray = `${2 * Math.PI * 19}`;
     updateThemeGlyphs();
     R.phasebar.innerHTML = STEPS.map(([id, label], i) =>
@@ -650,7 +646,7 @@
       : s.phase === "end" ? "round over"
         : s.phase === "judge" ? "verdict time"
           : s.phase === "eliminate" ? "duplicates are vanishing"
-            : `${s.activePlayer || "someone"} is guessing`);
+            : `${s.activeEmoji || ""} ${s.activePlayer || "someone"} is guessing`.trim());
     R.stage.dataset.tone = s.phase === "end" ? (s.judgment ? "ok" : "no") : "";
     setHidden(R.specTag, !s.spectating);
 
@@ -711,6 +707,9 @@
     setText(R.tblDiff, s.difficultyLabel || "easy");
     setText(R.tblPace, PACE_LABEL[s.timer?.pace] || s.timer?.pace || "normal");
     setText(R.specCount, s.spectators ? `${s.spectators} watching` : "");
+    const faces = s.players.filter((p) => p.emoji).slice(0, 8)
+      .map((p) => `<span class="face${p.connected ? "" : " off"}" title="${esc(p.name)}">${p.emoji}</span>`).join("");
+    if (faces !== S.faceSig) { R.faceRow.innerHTML = faces; S.faceSig = faces; }
     const writers = s.players.filter((p) => p.name !== s.activePlayer);
     const inCount = writers.filter((p) => (s.clues[p.name] || {}).submitted).length;
     setText(R.clueCount, s.phase === "wait" || !writers.length ? "" : `${inCount}/${writers.length} clues in`);
@@ -772,7 +771,8 @@
 
   function actionParts(s) {
     let msg = "", controls = "", hint = "", tone = "sun";
-    const active = esc(s.activePlayer || "the guesser");
+    const emoji = s.activeEmoji ? `${s.activeEmoji} ` : "";
+    const active = `${emoji}${esc(s.activePlayer || "the guesser")}`;
     const myClue = s.myClue && s.myClue.trim() ? s.myClue : "";
 
     if (s.phase === "wait") {
@@ -847,7 +847,7 @@
     row.className = "row player";
     row.dataset.name = name;
     row.innerHTML = `<span class="row-lead">${UI.avatar(name)}</span>
-      <span class="row-text"><span class="player-name"><b class="nm"></b><span class="tags"></span></span><small class="pclue"></small></span>
+      <span class="row-text"><span class="player-name"><b class="nm"></b><span class="pemoji"></span><span class="tags"></span></span><small class="pclue"></small></span>
       <span class="pctrls"></span>`;
     return row;
   }
@@ -901,6 +901,7 @@
       const avClass = `avatar c${hueOf(p.name)}${p.connected ? "" : " off"}`;
       if (av.className !== avClass) av.className = avClass;
       setText(row.querySelector(".nm"), p.name + (me ? " (you)" : ""));
+      setText(row.querySelector(".pemoji"), p.emoji || "");
 
       const kickInfo = (s.kickVotes || {})[p.name];
       row.classList.toggle("is-vote-target", !!kickInfo);
@@ -1024,7 +1025,7 @@
     R.histList.innerHTML = `<div class="row-list tight">${s.history.slice().reverse().slice(0, 6).map((h) => UI.row({
       cls: "histrow",
       lead: `<span class="rnum">R${h.roundId + 1}</span>`,
-      body: `<b class="hw">${esc(h.word || "?")}</b><small class="hg">${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</small>`,
+      body: `<b class="hw">${esc(h.word || "?")}</b><small class="hg">${esc(h.activeEmoji || "")} ${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</small>`,
       trail: `<span class="verdict ${h.judgment ? "ok" : "no"}">${h.judgment ? "right" : "wrong"}</span>`,
     })).join("")}</div>`;
   }
@@ -1072,6 +1073,14 @@
 
   async function copyInvite() {
     const url = location.origin + BASE + "/room/" + encodeURIComponent(S.room || "");
+    const me = S.name ? `${S.emoji || ""} ${S.name}`.trim() : "someone";
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title: "just one!", text: `${me} wants a clue for one word.`, url });
+        toast("invite shared");
+        return;
+      } catch (e) { /* fall through to copy */ }
+    }
     const btn = document.querySelector(".copy-link");
     const label = btn ? btn.innerHTML : "";
     try {
@@ -1131,6 +1140,8 @@
       const room = String(data.get("room") || S.room || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
       if (!room) { toast("pick a room first"); roomEl?.focus(); return; }
       const name = String(data.get("name") || "").trim();
+      const emoji = String(data.get("emoji") || S.emoji || "").trim();
+      if (emoji && UI.EMOJI.includes(emoji)) { S.emoji = emoji; store("emoji", emoji); }
       const intent = data.get("intent") || S.intent || "play";
       const diffEl = $("#j-diff");
       const paceEl = $("#j-pace");
@@ -1158,7 +1169,10 @@
   });
 
   view.addEventListener("change", (ev) => {
-    if (ev.target.id === "j-mode") setModeHint();
+    if (ev.target.id === "j-emoji") {
+      const v = String(ev.target.value || "");
+      if (UI.EMOJI.includes(v)) { S.emoji = v; store("emoji", v); }
+    }
   });
 
   const ACTIONS = {
