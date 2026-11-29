@@ -30,8 +30,6 @@ ROOMS: dict[str, "Room"] = {}
 ROOMS_LOCK = threading.RLock()
 
 MODES = ("one", "two", "schelling")
-EMOJI = ("🎉", "🥳", "🎈", "🍕", "🦄", "🐙", "🐸", "🌈", "🔥", "🍄",
-         "🎸", "🚀", "🦖", "🍩", "🧠", "👾", "🐝", "🌮", "🍒", "⚡")
 PACES = {
     "none": {"label": "no limit", "clue": 0, "eliminate": 0, "guess": 0, "judge": 0},
     "relaxed": {"label": "relaxed", "clue": 240, "eliminate": 60, "guess": 120, "judge": 60},
@@ -54,11 +52,6 @@ def clean(value, limit: int) -> str:
         return ""
     value = re.sub(r"[\u0000-\u001f\u007f-\u009f\u2000-\u200f\u2028-\u202f]", "", value)
     return value.strip()[:limit]
-
-
-def clean_emoji(value) -> str:
-    value = clean(value, 8)
-    return value if value in EMOJI else ""
 
 
 def norm_room(value) -> str:
@@ -133,21 +126,17 @@ class Room:
                 return name
         return None
 
-    def join(self, name: str, token: str, emoji: str | None = None):
+    def join(self, name: str, token: str):
         with self.lock:
             self.last_activity = now()
-            picked = clean_emoji(emoji)
             if name in self.players:
                 p = self.players[name]
                 if p["token"] != token:
                     self._kick_subs(p["token"])
                     p["token"] = token
                 p["connected"] = True
-                if picked:
-                    p["emoji"] = picked
             else:
-                self.players[name] = {"token": token, "connected": True,
-                                      "emoji": picked or random.choice(EMOJI)}
+                self.players[name] = {"token": token, "connected": True}
                 self.order.insert(random.randrange(len(self.order) + 1), name)
                 self.clues[name] = {"clue": None, "visible": True}
             self.broadcast()
@@ -299,11 +288,9 @@ class Room:
         entry = {
             "roundId": self.round_id,
             "activePlayer": self.active,
-            "activeEmoji": self.players.get(self.active or "", {}).get("emoji", ""),
             "word": self.word,
             "guess": self.guess,
             "judgment": self.judgment,
-            "activeEmoji": self.players.get(self.active or "", {}).get("emoji", ""),
         }
         if self.history and self.history[-1]["roundId"] == self.round_id:
             self.history[-1] = entry
@@ -505,8 +492,7 @@ class Room:
                     clues[n] = {"clue": o["clue"], "visible": o["visible"],
                                 "submitted": submitted}
             players = [
-                {"name": n, "connected": self.players[n]["connected"],
-                 "emoji": self.players[n].get("emoji", "")}
+                {"name": n, "connected": self.players[n]["connected"]}
                 for n in self.order if n in self.players
             ]
             my_clue = None
@@ -517,7 +503,6 @@ class Room:
                 "phase": self.phase,
                 "roundId": self.round_id,
                 "activePlayer": self.active,
-            "activeEmoji": self.players.get(self.active or "", {}).get("emoji", ""),
                 "amActive": am_active,
                 "spectating": spectator,
                 "myName": name,
@@ -713,7 +698,7 @@ class Handler(BaseHTTPRequestHandler):
         token = clean(body.get("token"), 80) or secrets.token_urlsafe(18)
         room = get_room(room_name)
         if name:
-            room.join(name, token, body.get("emoji"))
+            room.join(name, token)
             room.set_options(body.get("mode"), body.get("wordlist"), body.get("custom"),
                              body.get("difficulty"), body.get("pace"), body.get("timer"))
             return self._json({"token": token, "name": name, "state": room.state_for(name)})

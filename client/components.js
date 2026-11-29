@@ -16,9 +16,9 @@
   // ── 2. row: the only stacked line in the app ────────────────────────────
   // Used by dropdown options, disclosure heads, management actions, rules,
   // player lines and the round log. One set of paddings, one hover.
-  UI.row = ({ lead = "", label = "", sub = "", body = "", trail = "", icon = "", act, name = "", cls = "", glyph = false }) => {
+  UI.row = ({ lead = "", label = "", sub = "", body = "", trail = "", icon = "", act, name = "", cls = "", glyph = false, glyphKey = "theme" }) => {
     const text = body || `<b class="row-label">${label}</b>${sub ? `<small class="row-sub">${sub}</small>` : ""}`;
-    const inner = `${lead ? `<span class="row-lead">${lead}</span>` : ""}<span class="row-text">${text}</span>${trail ? `<span class="row-trail">${trail}</span>` : ""}${icon ? `<i class="row-glyph"${glyph ? " data-theme-glyph" : ""}>${esc(icon)}</i>` : ""}`;
+    const inner = `${lead ? `<span class="row-lead">${lead}</span>` : ""}<span class="row-text">${text}</span>${trail ? `<span class="row-trail">${trail}</span>` : ""}${icon ? `<i class="row-glyph"${glyph ? ` data-${glyphKey}-glyph` : ""}>${esc(icon)}</i>` : ""}`;
     const attrs = `class="row ${cls}"${actAttr(act, name)}`;
     return act
       ? `<button type="button" ${attrs}>${inner}</button>`
@@ -88,15 +88,6 @@
     for (const ch of name || "?") hue = (hue * 31 + ch.charCodeAt(0)) || 0;
     return `<span class="avatar c${Math.abs(hue) % 4} ${size}">${esc((name || "?").slice(0, 1).toUpperCase())}</span>`;
   };
-
-  // emoji identity: one picker, one chip
-  const EMOJI = ["🎉", "🥳", "🎈", "🍕", "🦄", "🐙", "🐸", "🌈", "🔥", "🍄", "🎸", "🚀", "🦖", "🍩", "🧠", "👾", "🐝", "🌮", "🍒", "⚡"];
-  UI.EMOJI = EMOJI;
-  UI.emoji = ({ value = EMOJI[0] } = {}) => `
-    <div class="emoji-pick" data-emoji-pick>
-      <input type="hidden" id="j-emoji" name="emoji" value="${esc(value)}">
-      ${EMOJI.map((e) => `<button type="button" class="emoji-btn ${e === value ? "on" : ""}" data-emoji="${e}" aria-pressed="${e === value}" aria-label="pick ${e}">${e}</button>`).join("")}
-    </div>`;
 
   // ── shared content blocks (identical on the landing and in the game) ────
   const RULES = [
@@ -228,22 +219,6 @@
   }
 
   document.addEventListener("click", (ev) => {
-    const em = ev.target.closest("[data-emoji]");
-    if (em) {
-      const wrap = em.closest("[data-emoji-pick]");
-      const input = wrap.querySelector("input[type=hidden]");
-      input.value = em.dataset.emoji;
-      wrap.querySelectorAll("[data-emoji]").forEach((b) => {
-        const on = b === em;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", on);
-      });
-      em.classList.remove("pop");
-      void em.offsetWidth;
-      em.classList.add("pop");
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      return;
-    }
     const btn = ev.target.closest("[data-select-btn]");
     if (btn) {
       const el = btn.closest("[data-select]");

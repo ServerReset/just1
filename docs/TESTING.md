@@ -42,13 +42,18 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
 - No popover depends on an opacity transition, so a throttled tab cannot show
   an open-but-blank panel.
 
-### Emoji identity
+### Motion and sound
 
-- Picker has 20 buttons in 10 columns; clicking one updates the hidden
-  `#j-emoji`, the `.on` state and `localStorage.just1.emoji`.
-- After join, `state.players[].emoji` matches the pick, the player row shows it
-  after the name, and `#faceRow` lists everyone’s emoji.
-- Spotlight, action copy and history carry the active player’s emoji.
+- Panels report a non-zero rotation (`ticket -0.7°`, `demo 1°`, `kicker -1.6°`);
+  stats alternate `-2.4/+1.8/-1.4/+2.2°`; `.copy-link` sits at `1.4°`.
+- `--spring` is `cubic-bezier(0.34, 1.85, 0.5, 1)`; `.btn` transitions
+  transform and bounces on hover/press.
+- A correct verdict adds `.verdict-stamp.ok`, 32 confetti pieces and stage tone
+  `ok`; a wrong verdict renders `.womp-stamp` with the text `womp womp`.
+- `Room settings → Sound` flips `[data-sound-glyph]` between `♪` and `×` and
+  persists `just1.sound`.
+- Pointerdown on any `.btn` spawns six `.copy-burst i` particles.
+- Privacy: `.policy-big` starts ~22px below the fold's inner top.
 
 ### Controls
 

@@ -51,8 +51,7 @@
     scoreSig: "",
     lastWord: "",
     rows: new Map(),
-    emoji: "",
-    faceSig: "",
+    sound: true,
   };
 
   document.documentElement.dataset.theme = S.theme;
@@ -73,8 +72,8 @@
 
   const store = (k, v) => { try { localStorage.setItem("just1." + k, v || ""); } catch (e) { /* private */ } };
   const load = (k) => { try { return localStorage.getItem("just1." + k) || ""; } catch (e) { return ""; } };
-  S.emoji = load("emoji") || UI.EMOJI[Math.floor(Math.random() * UI.EMOJI.length)];
-  store("emoji", S.emoji);
+  S.sound = load("sound") !== "off";
+  try { localStorage.removeItem("just1.emoji"); } catch (e) { /* old key */ }
   const phaseLabel = (s) => PHASES[s.phase] || s.phase;
   const setText = (el, v) => { const t = String(v ?? ""); if (el.textContent !== t) el.textContent = t; };
   const setHidden = (el, v) => { if (el.hidden !== v) el.hidden = v; };
@@ -103,6 +102,18 @@
     document.documentElement.dataset.theme = S.theme;
     store("theme", S.theme);
     updateThemeGlyphs();
+  }
+
+  function updateSoundGlyphs() {
+    $$("[data-sound-glyph]").forEach((el) => setText(el, S.sound ? "♪" : "×"));
+  }
+
+  function toggleSound() {
+    S.sound = !S.sound;
+    store("sound", S.sound ? "on" : "off");
+    updateSoundGlyphs();
+    if (S.sound) fanfare();
+    toast(S.sound ? "sound on — womp womps included" : "sound off");
   }
 
   function hueOf(name) {
@@ -195,7 +206,6 @@
           ${field({ label: "room", control: roomControl })}
           ${field({ label: "name", control: nameControl, cls: "play-only" })}
         </div>
-        ${field({ label: "your emoji", cls: "play-only", control: UI.emoji({ value: S.emoji }) })}
         ${UI.slider({ id: "diffSlider", inputId: "j-diff", name: "difficulty", min: 1, max: 5, value: 1, label: "difficulty", steps: sliderSteps, cls: "play-only" })}
         ${field({ label: "timer", cls: "play-only", control: `${UI.segmented({ kind: "pace", options: paceOptions, value: defaultPace })}<input type="hidden" id="j-pace" name="pace" value="${esc(defaultPace)}">` })}
         ${field({ label: "mode", cls: "play-only", control: modeControl })}
@@ -219,7 +229,7 @@
               <div class="demo-word">APPLE</div>
               <div class="demo-clues"><span>red</span><span class="gone">fruit</span><span>pie</span><span>newton</span></div>
               <p class="demo-note">“fruit” got written twice. <b>Gone.</b></p>
-              <div class="demo-faces" aria-hidden="true">${["🎉", "🦄", "🐙", "🌈"].map((e) => `<span class="face">${e}</span>`).join("")}</div>`,
+`,
           })}
         </section>
       </div>
@@ -290,8 +300,7 @@
               ${UI.segmented({ kind: "intent", value: "play", options: [{ id: "play", label: "Play" }, { id: "spectate", label: "Spectate" }] })}
               <input type="hidden" id="j-intent" name="intent" value="play">
               ${field({ label: "name", cls: "play-only", control: `<input id="j-name" name="name" maxlength="24" value="${esc(prefill)}" placeholder="your name">` })}
-              ${field({ label: "your emoji", cls: "play-only", control: UI.emoji({ value: S.emoji }) })}
-              ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
+                    ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
               <div class="form-foot">${UI.button({ label: "back home", act: "home", tone: "ghost", size: "sm" })}</div>
             </form>`,
         })}
@@ -340,7 +349,6 @@
         custom: opts?.custom,
         pace: opts?.pace,
         timer: opts?.timer,
-        emoji: S.emoji || load("emoji"),
       });
       S.token = data.token;
       S.name = data.name;
@@ -420,7 +428,6 @@
     const prev = `${S.lastRound}:${S.lastPhase}`;
     S.lastRound = s.roundId;
     S.lastPhase = s.phase;
-    if (s.phase === "end" && s.judgment === true && prev !== key) confetti();
     renderRoom();
   }
 
@@ -549,6 +556,7 @@
         </form>
         ${UI.row({ label: "Leave room", sub: "slip out, keep your name", act: "leave", icon: "←" })}
         ${UI.row({ label: "Theme", sub: "lights on or lights out", act: "theme", icon: "☾", glyph: true })}
+        ${UI.row({ label: "Sound", sub: "fanfares and womp womps", act: "sound", icon: "♪", glyph: true, glyphKey: "sound" })}
       </div>`,
     });
 
@@ -564,7 +572,6 @@
             <span class="chip-rule" aria-hidden="true"></span>
             <span class="round-tag" id="roundTag">round 1</span>
             <span class="round-tag ghost" id="specTag" hidden>spectating</span>
-            <span class="face-row" id="faceRow" aria-hidden="true"></span>
           </div>
           ${UI.button({ label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg> copy invite link`, act: "copy", cls: "copy-link" })}
         </header>
@@ -610,9 +617,9 @@
     R.histList = $("#histList");
     R.specCount = $("#specCount");
     R.clueCount = $("#clueCount");
-    R.faceRow = $("#faceRow");
     R.timerFill.style.strokeDasharray = `${2 * Math.PI * 19}`;
     updateThemeGlyphs();
+    updateSoundGlyphs();
     R.phasebar.innerHTML = STEPS.map(([id, label], i) =>
       `<span class="ph" data-step="${id}"><i>${i + 1}</i><b>${label}</b></span>${i < STEPS.length - 1 ? `<span class="phsep" aria-hidden="true"></span>` : ""}`).join("");
     R.steps = $$(".ph", R.phasebar);
@@ -646,7 +653,7 @@
       : s.phase === "end" ? "round over"
         : s.phase === "judge" ? "verdict time"
           : s.phase === "eliminate" ? "duplicates are vanishing"
-            : `${s.activeEmoji || ""} ${s.activePlayer || "someone"} is guessing`.trim());
+            : `${s.activePlayer || "someone"} is guessing`);
     R.stage.dataset.tone = s.phase === "end" ? (s.judgment ? "ok" : "no") : "";
     setHidden(R.specTag, !s.spectating);
 
@@ -697,7 +704,15 @@
       const vk = `${s.roundId}:${s.judgment}`;
       if (vk !== S.verdictKey) {
         S.verdictKey = vk;
-        if (!s.judgment) bump(R.actionBox, "shake");
+        if (s.judgment) {
+          confetti();
+          fanfare();
+          bump(R.stage, "boing");
+        } else {
+          bump(R.actionBox, "shake");
+          bump(R.stage, "womp");
+          womp();
+        }
       }
     }
 
@@ -707,9 +722,6 @@
     setText(R.tblDiff, s.difficultyLabel || "easy");
     setText(R.tblPace, PACE_LABEL[s.timer?.pace] || s.timer?.pace || "normal");
     setText(R.specCount, s.spectators ? `${s.spectators} watching` : "");
-    const faces = s.players.filter((p) => p.emoji).slice(0, 8)
-      .map((p) => `<span class="face${p.connected ? "" : " off"}" title="${esc(p.name)}">${p.emoji}</span>`).join("");
-    if (faces !== S.faceSig) { R.faceRow.innerHTML = faces; S.faceSig = faces; }
     const writers = s.players.filter((p) => p.name !== s.activePlayer);
     const inCount = writers.filter((p) => (s.clues[p.name] || {}).submitted).length;
     setText(R.clueCount, s.phase === "wait" || !writers.length ? "" : `${inCount}/${writers.length} clues in`);
@@ -771,8 +783,7 @@
 
   function actionParts(s) {
     let msg = "", controls = "", hint = "", tone = "sun";
-    const emoji = s.activeEmoji ? `${s.activeEmoji} ` : "";
-    const active = `${emoji}${esc(s.activePlayer || "the guesser")}`;
+    const active = esc(s.activePlayer || "the guesser");
     const myClue = s.myClue && s.myClue.trim() ? s.myClue : "";
 
     if (s.phase === "wait") {
@@ -830,7 +841,7 @@
       tone = "plum";
     } else if (s.phase === "end") {
       const ok = s.judgment === true;
-      msg = `<span class="verdict-stamp ${ok ? "ok" : "no"}">${ok ? "RIGHT" : "WRONG"}</span><span class="verdict-copy"><b>${esc(s.guess || "")}</b> was ${ok ? "right!" : "wrong."} The word was <b>${esc(s.word || "?")}</b>.</span>`;
+      msg = `${ok ? `<span class="verdict-stamp ok">RIGHT</span>` : `<span class="womp-stamp">womp womp</span>`}<span class="verdict-copy"><b>${esc(s.guess || "")}</b> was ${ok ? "right!" : "wrong."} The word was <b>${esc(s.word || "?")}</b>.</span>`;
       if (s.amActive && !ok) controls = UI.button({ label: "Guess again", act: "again", tone: "ghost" });
       if (!s.spectating) controls += UI.button({ label: "Next round →", act: "next", size: "lg" });
       tone = ok ? "mint" : "cream";
@@ -847,7 +858,7 @@
     row.className = "row player";
     row.dataset.name = name;
     row.innerHTML = `<span class="row-lead">${UI.avatar(name)}</span>
-      <span class="row-text"><span class="player-name"><b class="nm"></b><span class="pemoji"></span><span class="tags"></span></span><small class="pclue"></small></span>
+      <span class="row-text"><span class="player-name"><b class="nm"></b><span class="tags"></span></span><small class="pclue"></small></span>
       <span class="pctrls"></span>`;
     return row;
   }
@@ -901,7 +912,6 @@
       const avClass = `avatar c${hueOf(p.name)}${p.connected ? "" : " off"}`;
       if (av.className !== avClass) av.className = avClass;
       setText(row.querySelector(".nm"), p.name + (me ? " (you)" : ""));
-      setText(row.querySelector(".pemoji"), p.emoji || "");
 
       const kickInfo = (s.kickVotes || {})[p.name];
       row.classList.toggle("is-vote-target", !!kickInfo);
@@ -1025,7 +1035,7 @@
     R.histList.innerHTML = `<div class="row-list tight">${s.history.slice().reverse().slice(0, 6).map((h) => UI.row({
       cls: "histrow",
       lead: `<span class="rnum">R${h.roundId + 1}</span>`,
-      body: `<b class="hw">${esc(h.word || "?")}</b><small class="hg">${esc(h.activeEmoji || "")} ${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</small>`,
+      body: `<b class="hw">${esc(h.word || "?")}</b><small class="hg">${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</small>`,
       trail: `<span class="verdict ${h.judgment ? "ok" : "no"}">${h.judgment ? "right" : "wrong"}</span>`,
     })).join("")}</div>`;
   }
@@ -1054,6 +1064,44 @@
   }
 
   // ── extras ──────────────────────────────────────────────────────────────
+  let audioCtx = null;
+  function audio() {
+    if (!S.sound) return null;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function note(ctx, freq, at, dur, type = "triangle", gain = 0.07) {
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, at);
+    amp.gain.setValueAtTime(0.0001, at);
+    amp.gain.exponentialRampToValueAtTime(gain, at + 0.02);
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(amp);
+    amp.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + dur + 0.03);
+  }
+
+  function fanfare() {
+    const ctx = audio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(ctx, f, t + i * 0.085, 0.3, "triangle", 0.08));
+  }
+
+  function womp() {
+    const ctx = audio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [392, 311.13, 261.63, 196].forEach((f, i) => note(ctx, f, t + i * 0.17, 0.34, "sawtooth", 0.05));
+  }
+
   function confetti() {
     const box = document.createElement("div");
     box.className = "confetti";
@@ -1073,7 +1121,7 @@
 
   async function copyInvite() {
     const url = location.origin + BASE + "/room/" + encodeURIComponent(S.room || "");
-    const me = S.name ? `${S.emoji || ""} ${S.name}`.trim() : "someone";
+    const me = S.name || "someone";
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
         await navigator.share({ title: "just one!", text: `${me} wants a clue for one word.`, url });
@@ -1104,6 +1152,26 @@
       ta.remove();
       toast(done ? "invite link copied" : url, done ? 2400 : 9000);
     }
+  }
+
+  function tapBurst(x, y, n = 6) {
+    const box = document.createElement("div");
+    box.className = "copy-burst";
+    box.style.left = `${x}px`;
+    box.style.top = `${y}px`;
+    const colors = ["var(--sun)", "var(--mint)", "var(--sky)", "var(--rust)"];
+    for (let i = 0; i < n; i++) {
+      const bit = document.createElement("i");
+      const a = Math.random() * Math.PI * 2;
+      const d = 18 + Math.random() * 24;
+      bit.style.setProperty("--dx", `${Math.cos(a) * d}px`);
+      bit.style.setProperty("--dy", `${Math.sin(a) * d}px`);
+      bit.style.background = colors[i % colors.length];
+      bit.style.transform = `rotate(${Math.random() * 360}deg)`;
+      box.appendChild(bit);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 700);
   }
 
   function copyBurst(el) {
@@ -1140,8 +1208,6 @@
       const room = String(data.get("room") || S.room || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
       if (!room) { toast("pick a room first"); roomEl?.focus(); return; }
       const name = String(data.get("name") || "").trim();
-      const emoji = String(data.get("emoji") || S.emoji || "").trim();
-      if (emoji && UI.EMOJI.includes(emoji)) { S.emoji = emoji; store("emoji", emoji); }
       const intent = data.get("intent") || S.intent || "play";
       const diffEl = $("#j-diff");
       const paceEl = $("#j-pace");
@@ -1168,13 +1234,6 @@
     }
   });
 
-  view.addEventListener("change", (ev) => {
-    if (ev.target.id === "j-emoji") {
-      const v = String(ev.target.value || "");
-      if (UI.EMOJI.includes(v)) { S.emoji = v; store("emoji", v); }
-    }
-  });
-
   const ACTIONS = {
     rules: () => openHelp("rules"),
     privacy: () => openHelp("privacy"),
@@ -1185,6 +1244,7 @@
       setTimeout(() => $("#j-room")?.focus(), 350);
     },
     theme: toggleTheme,
+    sound: toggleSound,
     copy: copyInvite,
     leave: leaveToHome,
     change: openChangeRoom,
@@ -1238,6 +1298,12 @@
   document.addEventListener("click", (ev) => {
     if (ev.target.closest("[data-net-reload]")) return location.reload();
   });
+
+  document.addEventListener("pointerdown", (ev) => {
+    const btn = ev.target.closest(".btn");
+    if (!btn || btn.classList.contains("copy-link") || btn.disabled) return;
+    tapBurst(ev.clientX, ev.clientY);
+  }, { passive: true });
 
   window.addEventListener("popstate", () => {
     const room = roomFromPath();

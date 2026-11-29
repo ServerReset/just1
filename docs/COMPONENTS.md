@@ -84,18 +84,17 @@ always hangs from its own button, matches its width and closes on pick, outside
 click or Escape. Disclosures animate height and opacity in both directions and
 fall back to instant for reduced-motion or hidden tabs.
 
-## Emoji identity
+## Motion and sound
 
-```js
-UI.emoji({ value: "🦄" });   // 20-button picker + hidden #j-emoji
-UI.EMOJI;                    // the same allowlist the server validates
-```
-
-The picker renders one `button` per emoji in a 10-column grid; the chosen one
-carries a sun→mint gradient. The server stores the emoji on the player and
-returns it in `players[]` and `activeEmoji`, so the client renders it next to
-the name (`.pemoji`), in the presence row (`.face-row`), in the spotlight, in
-action copy and in the round log.
+- `--spring: cubic-bezier(0.34, 1.85, 0.5, 1)` is the default easing for
+  transforms; hover states lift, lean and scale, `:active` squashes.
+- Every panel carries `--tilt` (0.4–1.6°, alternating). `.rise` animates
+  `translate`, never `transform`, so it cannot erase a panel's angle.
+- Taps spawn six particles (`tapBurst`), the copy button its own 16.
+- Correct verdict: confetti + a four-note fanfare. Wrong verdict: a
+  `womp womp` stamp and a four-note descending slide. `Room settings → Sound`
+  toggles both (`localStorage.just1.sound`). No audio element, no assets —
+  WebAudio oscillators only.
 
 ## Gradients
 
@@ -128,6 +127,8 @@ typography are identical in both places. Add a rule in one file, not two.
   `alert`, `confirm` or modal popups.
 - Never animate a popover's `opacity` from 0. Visibility or height only, so an
   open popover can never render blank when a tab throttles rAF.
+- Never start an animation at `opacity: 0` for content that must be readable;
+  animate scale/rotation only.
 - A new list line is a `UI.row`, never a bespoke `<div class="something-row">`.
 - A new card is a `UI.panel`.
 - A new clickable is a `UI.button`.
