@@ -19,18 +19,44 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
 
 ## Manual browser checks
 
-- Landing: 0 `<select>`, 0 `<details>`, 0 `input[type=range]`, 0 anchors.
+### Components and spacing
+
+- Landing and game: 0 `<select>`, 0 `<details>`, 0 `input[type=range]`,
+  0 checkboxes, 0 anchors, 0 `prompt`/`alert`/`confirm`.
+- Row contract: `.disc-head`, `.select-opt`, `.rule`, `.player`, `.histrow` and
+  `.info-row` all inherit `--row-h: 46px`, `--row-y/x: 11px 14px`,
+  `--row-r: 12px`, `--row-gap: 4px`.
+- Panel contract: every `.panel` is `padding: 24px`, `radius: 22px`,
+  `border: 3px`, `box-shadow: 6px 6px 0`.
+- Vertical rhythm on the play screen: `16px` between top bar, scoreboard and
+  board; `16px` between stage and clue wall.
+- `document.documentElement.scrollWidth === clientWidth` at 1180px and 390px.
+
+### Controls
+
 - Slider tick/keyboard updates the hidden `#j-diff` and label.
-- Mode list opens inline and writes `#j-mode`.
-- Landing rules/privacy/credits disclosures animate open and closed; the game
-  sidebar has rules only (no policy).
-- One row system: `.disc-head`, `.select-opt` and `#roomManage .ui-row` all
-  measure `padding: 11px 13px`, `min-height: 44px`, `font-size: 14px`,
-  `border-radius: 12px`.
-- The mode dropdown is outside every fold, sits `6px` below its button, matches
-  its width and hit-tests as the top element when open.
-- The room top is a 177×48 sun copy button plus a small manage button; the copy
-  click flips the label to `✓ link copied` and emits a burst.
-- Play/Spectate hides the name/tuning and shows a SPECTATING tag after joining.
+- Mode list opens `6px` under its button, matches its width and writes
+  `#j-mode`; the selected option carries `✓`.
+- Disclosure heads are rows; body animates open and closed.
+- Theme row swaps `☾`/`☀` and repaints the page.
+
+### Landing
+
+- Rules / Privacy / Credits folds render; the rules fold is the same
+  `UI.rules()` block used inside the game.
+- Play/Spectate hides the name and tuning fields and shows a SPECTATING tag.
+
+### Play screen
+
+- Header holds the logo, live room chip and the sun **copy invite link** button;
+  there is no second “manage” button.
+- Copy flips to `✓ link copied`, emits the burst and shows a toast.
+- Scoreboard has four stubs; the stage has the phase rail, timer ring,
+  spotlight and action box; the clue wall lists one `.row` per player.
+- The rail holds room facts, round log, **Room settings** and **How to play**.
+- Room settings opens three rows; **Change room** reveals an inline input
+  (focused, prefilled) and never a native prompt.
+- End of round: `RIGHT`/`WRONG` verdict stamp, mint/rust stage tint, confetti on
+  a correct guess, history row, `Next round →`.
 - Kick: one vote shows `kick 1/N`, target stays; threshold removes the target.
 - Bottom bar shows on the landing/gate, hides in the room.

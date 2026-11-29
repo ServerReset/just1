@@ -76,6 +76,11 @@
   const setHidden = (el, v) => { if (el.hidden !== v) el.hidden = v; };
   const modeName = (m) => MODES[m] || m || "just one";
 
+  // small form line shared by the landing, the gate and the game
+  const field = ({ label, control, hint = "", hintId = "", cls = "" }) =>
+    `<div class="field ${cls}"><span class="field-label">${esc(label)}</span>${control}${hint ? `<small class="field-hint"${hintId ? ` id="${hintId}"` : ""}>${esc(hint)}</small>` : ""}</div>`;
+
+
   function toast(text, ms = 2400) {
     toastEl.textContent = text;
     toastEl.hidden = false;
@@ -129,10 +134,10 @@
     S.intent = intent === "spectate" ? "spectate" : "play";
     const input = $("#j-intent");
     if (input) input.value = S.intent;
-    $$(".intent-btn").forEach((b) => {
+    $$("[data-intent]").forEach((b) => {
       const on = b.dataset.intent === S.intent;
       b.classList.toggle("on", on);
-      b.setAttribute("aria-selected", on);
+      b.setAttribute("aria-checked", on);
     });
     const form = $("#join-form");
     if (form) form.classList.toggle("is-spectate", S.intent === "spectate");
@@ -162,19 +167,13 @@
     setText(hint, map[el.value] || map.one);
   }
 
-  // ── splash ──────────────────────────────────────────────────────────────  // ── splash ──────────────────────────────────────────────────────────────
+  // ── splash ──────────────────────────────────────────────────────────────
   function renderSplash() {
     showBottomBar(true);
     S.shellRoom = null;
     S.state = null;
     document.title = "just one! · one word, one guess";
-    const diffs = S.meta?.difficulties || [
-      { level: 1, label: "easy", hint: "concrete everyday nouns", count: 340 },
-      { level: 2, label: "normal", hint: "nouns plus everyday words", count: 490 },
-      { level: 3, label: "broad", hint: "the full standard mix", count: 543 },
-      { level: 4, label: "hard", hint: "abstract and less common", count: 428 },
-      { level: 5, label: "brutal", hint: "the longest advanced words", count: 187 },
-    ];
+    const diffs = S.meta?.difficulties || DIFF_FALLBACK;
     const paces = S.meta?.paces || [
       { id: "none", label: "no limit", clue: 0, guess: 0 },
       { id: "relaxed", label: "relaxed", clue: 240, guess: 120 },
@@ -193,12 +192,24 @@
     const roomControl = `<div class="input-dice"><input id="j-room" name="room" maxlength="32" placeholder="pick a room" required><button class="dice" type="button" data-act="dice" title="Surprise me" aria-label="Random room name">⚄</button></div>`;
     const nameControl = `<input id="j-name" name="name" maxlength="24" value="${esc(load("name"))}" placeholder="your name">`;
     const modeControl = UI.select({ id: "modeSelect", inputId: "j-mode", name: "mode", options: modeOptions, value: "one" });
-    const moreBody = `<div class="field"><span>custom words</span><input id="j-custom" name="custom" placeholder="comma, separated"><small class="field-hint">Overrides the difficulty list.</small></div>`;
-    const folds = [
-      UI.disclosure({ id: "rulesPanel", title: "Rules, in detail", body: rulesBody() }),
-      UI.disclosure({ id: "privacyPanel", title: "Privacy, allegedly", body: privacyBody() }),
-      UI.disclosure({ id: "creditsPanel", title: "Credits", body: creditsBody() }),
-    ].join("");
+    const moreBody = field({ label: "custom words", control: `<input id="j-custom" name="custom" placeholder="comma, separated">`, hint: "Overrides the difficulty list." });
+
+    const ticket = UI.panel({
+      cls: "ticket",
+      body: `<form id="join-form" class="join-form" autocomplete="off">
+        ${UI.segmented({ kind: "intent", value: "play", options: [{ id: "play", label: "Play" }, { id: "spectate", label: "Spectate" }] })}
+        <input type="hidden" id="j-intent" name="intent" value="play">
+        <div class="field-row">
+          ${field({ label: "room", control: roomControl, hint: "Or roll a name." })}
+          ${field({ label: "name", control: nameControl, cls: "play-only" })}
+        </div>
+        ${UI.slider({ id: "diffSlider", inputId: "j-diff", name: "difficulty", min: 1, max: 5, value: 1, label: "difficulty", steps: sliderSteps, cls: "play-only" })}
+        ${field({ label: "timer", cls: "play-only", control: `${UI.segmented({ kind: "pace", options: paceOptions, value: defaultPace })}<input type="hidden" id="j-pace" name="pace" value="${esc(defaultPace)}">` })}
+        ${field({ label: "mode", cls: "play-only", control: modeControl, hint: "Duplicate clues are hidden.", hintId: "mode-hint" })}
+        <div class="fold-inline play-only">${UI.disclosure({ id: "moreOptions", title: "more options", cls: "mini", body: moreBody })}</div>
+        ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
+      </form>`,
+    });
 
     view.innerHTML = `
       <div class="wrap">
@@ -207,13 +218,15 @@
             <span class="kicker rise">cooperative word game</span>
             <h1 class="poster-title rise" style="--d:.05s"><span>JUST</span><em>ONE</em><span class="poster-swap"><span class="swap" id="heroSwap"><span>WORD.</span></span></span></h1>
             <p class="poster-lede rise" style="--d:.1s">One word each. Duplicates vanish. Someone guesses.</p>
-            <div class="poster-actions rise" style="--d:.16s">${UI.button({ label: "Start a room →", act: "jump-start", cls: "big" })}</div>
+            <div class="poster-actions rise" style="--d:.16s">${UI.button({ label: "Start a room →", act: "jump-start", size: "lg" })}</div>
           </div>
-          ${UI.sticker(`
-            <span class="kicker">a round, roughly</span>
-            <div class="demo-word">APPLE</div>
-            <div class="demo-clues"><span>red</span><span class="gone">fruit</span><span>pie</span><span>newton</span></div>
-            <p class="demo-note">“fruit” got written twice. <b>Gone.</b></p>`, "demo tilt-r rise")}
+          ${UI.panel({
+            cls: "demo tilt-r rise",
+            body: `<span class="kicker">a round, roughly</span>
+              <div class="demo-word">APPLE</div>
+              <div class="demo-clues"><span>red</span><span class="gone">fruit</span><span>pie</span><span>newton</span></div>
+              <p class="demo-note">“fruit” got written twice. <b>Gone.</b></p>`,
+          })}
         </section>
       </div>
       <div class="marquee" aria-hidden="true">
@@ -225,22 +238,15 @@
         <div class="join-copy">
           <span class="kicker rise">take a seat</span>
           <h2 class="join-title rise">Pick a room. <em>Go.</em></h2>
+          <p class="join-lede">Same room, same name, same seat. No accounts.</p>
         </div>
-        ${UI.sticker(`
-          <form id="join-form" class="join-form" autocomplete="off">
-            ${UI.intent("play")}
-            <div class="field-row">
-              ${UI.field({ label: "room", control: roomControl, hint: "Or roll a name.", tag: "div" })}
-              ${UI.field({ label: "name", control: nameControl, cls: "play-only", tag: "div" })}
-            </div>
-            ${UI.slider({ id: "diffSlider", inputId: "j-diff", name: "difficulty", min: 1, max: 5, value: 1, label: "difficulty", steps: sliderSteps, cls: "play-only" })}
-            <div class="field play-only"><span class="field-label">timer</span>${UI.segmented({ kind: "pace", options: paceOptions, value: defaultPace })}<input type="hidden" id="j-pace" name="pace" value="${esc(defaultPace)}"></div>
-            <div class="field play-only"><span>mode</span>${modeControl}<small class="field-hint" id="mode-hint">Duplicate clues are hidden.</small></div>
-            ${UI.disclosure({ id: "moreOptions", title: "more options", cls: "mini play-only", body: moreBody })}
-            ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
-          </form>`, "ticket rise")}
+        ${ticket}
       </section>
-      <section class="folds wrap">${folds}</section>`;
+      <section class="folds wrap">
+        ${UI.disclosure({ id: "rulesPanel", title: "How to play", body: UI.rules() })}
+        ${UI.disclosure({ id: "privacyPanel", title: "Privacy, allegedly", body: UI.privacy() })}
+        ${UI.disclosure({ id: "creditsPanel", title: "Credits", body: UI.credits() })}
+      </section>`;
     setPace(defaultPace);
     setModeHint();
     setIntent("play");
@@ -284,15 +290,18 @@
     document.title = `join ${S.room || "a room"} · just one!`;
     view.innerHTML = `
       <div class="wrap">
-        ${UI.sticker(`
-          <span class="kicker">room</span>
-          <h1 class="gate-title">${esc(S.room || "")}</h1>
-          <form id="join-form" class="join-form" autocomplete="off">
-            ${UI.intent("play")}
-            ${UI.field({ label: "name", control: `<input id="j-name" name="name" maxlength="24" value="${esc(prefill)}" placeholder="your name">`, cls: "play-only", tag: "div" })}
-            ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
-            <div class="form-foot">${UI.button({ label: "back home", act: "home", tone: "ghost", size: "small" })}</div>
-          </form>`, "gate tilt")}
+        ${UI.panel({
+          cls: "gate tilt",
+          body: `<span class="kicker">room</span>
+            <h1 class="gate-title">${esc(S.room || "")}</h1>
+            <form id="join-form" class="join-form" autocomplete="off">
+              ${UI.segmented({ kind: "intent", value: "play", options: [{ id: "play", label: "Play" }, { id: "spectate", label: "Spectate" }] })}
+              <input type="hidden" id="j-intent" name="intent" value="play">
+              ${field({ label: "name", cls: "play-only", control: `<input id="j-name" name="name" maxlength="24" value="${esc(prefill)}" placeholder="your name">` })}
+              ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
+              <div class="form-foot">${UI.button({ label: "back home", act: "home", tone: "ghost", size: "sm" })}</div>
+            </form>`,
+        })}
       </div>`;
     setIntent("play");
     updateThemeGlyphs();
@@ -461,11 +470,21 @@
     renderSplash();
   }
 
-  async function changeRoom() {
-    const next = prompt("room name", S.room || "");
-    if (!next) return;
-    const room = next.toLowerCase().replace(/[^a-z0-9_-]/g, "");
-    if (!room || room === S.room) return;
+  function openChangeRoom() {
+    const form = $('[data-form="change-room"]');
+    if (!form) return;
+    form.hidden = false;
+    const input = form.querySelector("input");
+    if (input) { input.value = S.room || ""; input.focus(); input.select(); }
+  }
+
+  async function changeRoom(raw) {
+    const room = String(raw || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (!room || room === S.room) {
+      const form = $('[data-form="change-room"]');
+      if (form) form.hidden = true;
+      return;
+    }
     await disconnectRoom();
     S.room = room;
     history.pushState({}, "", `${BASE}/room/${room}`);
@@ -477,89 +496,104 @@
 
   function buildShell() {
     const stats = [
-      UI.stat({ label: "nailed it", value: 0, id: "scoreCorrect", tone: "good" }),
-      UI.stat({ label: "nope", value: 0, id: "scoreWrong", tone: "bad" }),
-      UI.stat({ label: "streak", value: 0, id: "scoreStreak", tone: "streak" }),
-      UI.stat({ label: "best", value: 0, id: "scoreBest", tone: "best" }),
+      UI.stat({ label: "nailed it", value: 0, id: "scoreCorrect", tone: "mint" }),
+      UI.stat({ label: "nope", value: 0, id: "scoreWrong", tone: "rust" }),
+      UI.stat({ label: "streak", value: 0, id: "scoreStreak", tone: "sun" }),
+      UI.stat({ label: "best", value: 0, id: "scoreBest", tone: "sky" }),
     ].join("");
 
-    const stage = UI.sticker(`
-      <span class="phase-stamp" id="phaseStamp" aria-hidden="true"></span>
-      <div class="stage-head"><div class="phasebar" id="phasebar"></div></div>
-      <div class="stage-center">
-        <div class="word-line" id="wordLine"></div>
-        <p class="stage-sub" id="statusSub"></p>
-      </div>
-      <div class="action-box" id="actionBox">
-        <div class="action-msg" id="actionMsg"></div>
-        <div class="action-controls" id="actionControls"></div>
-        <p class="action-hint" id="actionHint" hidden></p>
-      </div>`, "stage", "stageCard");
-
-    const info = UI.sticker(`
-      <h2 class="panel-title">the room</h2>
-      <div class="info-grid">
-        <div class="info-item"><span>mode</span><b id="tblMode"></b></div>
-        <div class="info-item"><span>difficulty</span><b id="tblDiff"></b></div>
-        <div class="info-item"><span>timer</span><b id="tblPace"></b></div>
-      </div>`, "info-card", "infoPanel");
-
-    const log = UI.sticker(`<h2 class="panel-title">round log</h2><div id="histList"></div>`, "log-card", "logPanel");
-
-    const manage = UI.disclosure({
-      id: "roomManage", title: "Manage room", cls: "mini",
-      body: `<div class="row-list">
-        ${UI.row({ label: "change room", act: "change", icon: "↗" })}
-        ${UI.row({ label: "leave room", act: "leave", icon: "←" })}
-        ${UI.row({ label: "theme", act: "theme", icon: "☾", glyph: true })}
-      </div>`,
-    });
-
-    const roomRules = UI.disclosure({ id: "roomRules", title: "Rules", cls: "mini", body: rulesBody() });
-
-    view.innerHTML = `
-      <div class="wrap room" id="roomRoot">
-        <div class="game-top">
-          <button type="button" class="mini-logo" data-act="home">just <em>one</em>!</button>
-          <div class="game-id">
-            <span class="kicker">room</span>
-            <b id="roomName"></b>
-            <span class="round-tag" id="roundTag">ROUND 1</span>
-            <span class="round-tag ghost" id="specTag" hidden>SPECTATING</span>
-          </div>
-          <div class="room-actions">
-            ${UI.button({ label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg> copy invite link`, act: "copy", cls: "copy-link" })}
-            ${UI.button({ label: "manage", act: "manage", tone: "ghost", size: "small" })}
-          </div>
-        </div>
-
-        <div class="scoreboard">
-          ${stats}
-          <div class="sticker timer-card" id="timer" hidden>
+    const stage = UI.panel({
+      cls: "stage", id: "stageCard",
+      body: `
+        <span class="phase-stamp" id="phaseStamp" aria-hidden="true"></span>
+        <div class="stage-bar">
+          <div class="phasebar" id="phasebar"></div>
+          <div class="timer-card" id="timer" hidden>
             <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
               <circle class="ring-bg" cx="24" cy="24" r="19"></circle>
               <circle class="ring-fill" id="timerFill" cx="24" cy="24" r="19"></circle>
             </svg>
-            <div class="timer-text"><b id="timerClock">2:00</b><span id="timerPace">normal</span></div>
+            <span class="timer-text"><b id="timerClock">2:00</b><small id="timerPace">normal</small></span>
           </div>
         </div>
-
-        <div class="game-main">
-          ${stage}
-          <aside class="side-stack">${info}${log}${manage}${roomRules}</aside>
+        <div class="spotlight">
+          <span class="spot-kicker" id="spotKicker">the table is set</span>
+          <div class="word-line" id="wordLine"></div>
+          <p class="stage-sub" id="statusSub"></p>
         </div>
+        <div class="action-box" id="actionBox">
+          <div class="action-msg" id="actionMsg"></div>
+          <div class="action-controls" id="actionControls"></div>
+          <p class="action-hint" id="actionHint" hidden></p>
+        </div>`,
+    });
 
-        <section class="players-wrap" id="playersCard">
-          <div class="players-head"><h2 class="panel-title">players</h2><span class="kicker" id="specCount"></span></div>
-          <div class="p-grid" id="plist"></div>
-        </section>
+    const info = UI.panel({
+      cls: "info-card", id: "infoPanel", title: "the room",
+      body: `<div class="row-list tight">
+        ${UI.row({ cls: "info-row", body: `<b class="row-label">mode</b>`, trail: `<b class="row-value" id="tblMode"></b>` })}
+        ${UI.row({ cls: "info-row", body: `<b class="row-label">difficulty</b>`, trail: `<b class="row-value" id="tblDiff"></b>` })}
+        ${UI.row({ cls: "info-row", body: `<b class="row-label">timer</b>`, trail: `<b class="row-value" id="tblPace"></b>` })}
+      </div>`,
+    });
+
+    const log = UI.panel({ cls: "log-card", id: "logPanel", title: "round log", body: `<div id="histList"></div>` });
+
+    const wall = UI.panel({
+      cls: "wall", id: "playersCard", title: "the clue wall",
+      actions: `<span class="kicker" id="specCount"></span>`,
+      body: `<div class="p-list" id="plist"></div>`,
+    });
+
+    const manage = UI.disclosure({
+      id: "roomManage", title: "Room settings", cls: "rail-fold",
+      body: `<div class="row-list">
+        ${UI.row({ label: "Change room", sub: "move the whole party somewhere else", act: "change", icon: "↗" })}
+        <form class="inline-form" data-form="change-room" hidden>
+          <input name="room" maxlength="32" placeholder="new room name" autocomplete="off" spellcheck="false">
+          ${UI.button({ label: "Move", type: "submit", size: "sm" })}
+        </form>
+        ${UI.row({ label: "Leave room", sub: "slip out, keep your name", act: "leave", icon: "←" })}
+        ${UI.row({ label: "Theme", sub: "lights on or lights out", act: "theme", icon: "☾", glyph: true })}
+      </div>`,
+    });
+
+    const roomRules = UI.disclosure({ id: "roomRules", title: "How to play", cls: "rail-fold", body: UI.rules() });
+
+    view.innerHTML = `
+      <div class="wrap room" id="roomRoot">
+        <header class="room-top">
+          <button class="mini-logo" type="button" data-act="home">just <em>one</em>!</button>
+          <div class="room-chip">
+            <span class="live-dot" aria-hidden="true"></span>
+            <b id="roomName"></b>
+            <span class="chip-rule" aria-hidden="true"></span>
+            <span class="round-tag" id="roundTag">round 1</span>
+            <span class="round-tag ghost" id="specTag" hidden>spectating</span>
+          </div>
+          ${UI.button({ label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg> copy invite link`, act: "copy", cls: "copy-link" })}
+        </header>
+
+        <div class="scoreboard">${stats}</div>
+
+        <div class="board">
+          <div class="board-main">${stage}${wall}</div>
+          <aside class="rail">
+            ${info}
+            ${log}
+            ${manage}
+            ${roomRules}
+          </aside>
+        </div>
       </div>`;
 
+    R.stage = $("#stageCard");
     R.roomName = $("#roomName");
     R.roundTag = $("#roundTag");
     R.specTag = $("#specTag");
     R.phasebar = $("#phasebar");
     R.phaseStamp = $("#phaseStamp");
+    R.spotKicker = $("#spotKicker");
     R.wordLine = $("#wordLine");
     R.statusSub = $("#statusSub");
     R.actionBox = $("#actionBox");
@@ -583,7 +617,7 @@
     R.timerFill.style.strokeDasharray = `${2 * Math.PI * 19}`;
     updateThemeGlyphs();
     R.phasebar.innerHTML = STEPS.map(([id, label], i) =>
-      `<span class="ph" data-step="${id}"><i>${i + 1}</i>${label}</span>${i < STEPS.length - 1 ? `<span class="phsep"></span>` : ""}`).join("");
+      `<span class="ph" data-step="${id}"><i>${i + 1}</i><b>${label}</b></span>${i < STEPS.length - 1 ? `<span class="phsep" aria-hidden="true"></span>` : ""}`).join("");
     R.steps = $$(".ph", R.phasebar);
   }
 
@@ -610,7 +644,13 @@
 
   function updateRoom(s) {
     setText(R.roomName, s.room);
-    setText(R.roundTag, `ROUND ${s.roundId + 1}`);
+    setText(R.roundTag, `round ${s.roundId + 1}`);
+    setText(R.spotKicker, s.phase === "wait" ? (s.players.length < 2 ? "waiting for someone" : "everyone’s here")
+      : s.phase === "end" ? "round over"
+        : s.phase === "judge" ? "verdict time"
+          : s.phase === "eliminate" ? "duplicates are vanishing"
+            : `${s.activePlayer || "someone"} is guessing`);
+    R.stage.dataset.tone = s.phase === "end" ? (s.judgment ? "ok" : "no") : "";
     setHidden(R.specTag, !s.spectating);
 
     let idx = STEPS.findIndex(([id]) => id === s.phase);
@@ -735,7 +775,7 @@
       msg = s.spectating ? "The room is empty. For now."
         : s.players.length < 2 ? "You’re first in. Send the link."
           : "Everyone’s here. Start it.";
-      if (!s.spectating) controls = `<button class="btn" data-act="start">Start the round</button>`;
+      if (!s.spectating) controls = UI.button({ label: "Start the round", act: "start", size: "lg" });
       tone = "cream";
     } else if (s.phase === "clue") {
       if (s.amActive) {
@@ -751,7 +791,7 @@
         msg = "Write your one word.";
         controls = `<form class="inputrow" data-form="action">
           <input id="clue-input" name="value" maxlength="40" placeholder="one word" autocomplete="off" spellcheck="false">
-          <button class="btn" type="submit">Send it</button>
+          ${UI.button({ label: "Send it", type: "submit" })}
         </form>`;
         hint = "No translations, no homophones, no made-up words.";
         tone = "sun";
@@ -761,7 +801,7 @@
       else if (s.spectating) msg = "The room is comparing clues.";
       else {
         msg = "Hide the matching clues.";
-        controls = `<button class="btn" data-act="show">Reveal to ${active}</button>`;
+        controls = UI.button({ label: `Reveal to ${active}`, act: "show" });
       }
       tone = "mint";
     } else if (s.phase === "guess") {
@@ -769,7 +809,7 @@
         msg = "Make the guess.";
         controls = `<form class="inputrow" data-form="action">
           <input id="clue-input" name="value" maxlength="40" placeholder="your guess" autocomplete="off" spellcheck="false">
-          <button class="btn" type="submit">Guess</button>
+          ${UI.button({ label: "Guess", type: "submit" })}
         </form>`;
         tone = "sky";
       } else {
@@ -781,29 +821,30 @@
       else if (s.spectating) msg = `<b>${active}</b> guessed <b>${esc(s.guess || "")}</b>.`;
       else {
         msg = `<b>${active}</b> guessed <b>${esc(s.guess || "")}</b>. Right?`;
-        controls = `<button class="btn" data-act="judge-yes">Yep</button>
-          <button class="btn ghost" data-act="judge-no">Nope</button>`;
+        controls = `${UI.button({ label: "Yep", act: "judge-yes", size: "lg" })}${UI.button({ label: "Nope", act: "judge-no", tone: "ghost", size: "lg" })}`;
       }
       tone = "plum";
     } else if (s.phase === "end") {
       const ok = s.judgment === true;
       msg = `<span class="verdict-stamp ${ok ? "ok" : "no"}">${ok ? "RIGHT" : "WRONG"}</span><span class="verdict-copy"><b>${esc(s.guess || "")}</b> was ${ok ? "right!" : "wrong."} The word was <b>${esc(s.word || "?")}</b>.</span>`;
-      if (s.amActive && !ok) controls = `<button class="btn ghost" data-act="again">Guess again</button>`;
-      if (!s.spectating) controls += `<button class="btn" data-act="next">Next round →</button>`;
+      if (s.amActive && !ok) controls = UI.button({ label: "Guess again", act: "again", tone: "ghost" });
+      if (!s.spectating) controls += UI.button({ label: "Next round →", act: "next", size: "lg" });
       tone = ok ? "mint" : "cream";
     }
 
     if (!controls && s.phase !== "wait" && !s.spectating) {
-      controls = `<button class="btn ghost small" data-act="skip">Skip round</button>`;
+      controls = UI.button({ label: "Skip round", act: "skip", tone: "ghost", size: "sm" });
     }
     return { msg, controls, hint, tone };
   }
 
   function makeRow(name) {
     const row = document.createElement("div");
-    row.className = "pcard";
+    row.className = "row player";
     row.dataset.name = name;
-    row.innerHTML = `<div class="pcard-top">${UI.avatar(name)}<span class="pname"><span class="nm"></span><span class="tags"></span></span></div><div class="pclue"></div><div class="pctrls"></div>`;
+    row.innerHTML = `<span class="row-lead">${UI.avatar(name)}</span>
+      <span class="row-text"><span class="player-name"><b class="nm"></b><span class="tags"></span></span><small class="pclue"></small></span>
+      <span class="pctrls"></span>`;
     return row;
   }
 
@@ -882,13 +923,13 @@
       const voted = !!(kickInfo && kickInfo.voters.includes(s.myName));
       const kickBtn = (!s.spectating && !self)
         ? (kickInfo
-          ? UI.mini({ label: `${voted ? "voted" : "vote"} ${kickInfo.votes}/${kickInfo.needed}`, act: "kick", name: p.name, cls: `kick ${voted ? "voted" : ""}` })
-          : UI.mini({ label: "vote kick", act: "kick", name: p.name, cls: "kick" }))
+          ? UI.button({ label: `${voted ? "voted" : "vote"} ${kickInfo.votes}/${kickInfo.needed}`, act: "kick", name: p.name, tone: voted ? "danger" : "plain", size: "xs", cls: "kick" })
+          : UI.button({ label: "vote kick", act: "kick", name: p.name, tone: "plain", size: "xs", cls: "kick" }))
         : "";
       const ctrlSig = `${canToggle}|${hidden}|${s.spectating}|${self}|${kickInfo ? `${kickInfo.votes}/${kickInfo.needed}/${voted}` : "0"}`;
       const ctrls = row.querySelector(".pctrls");
       if (ctrls.dataset.sig !== ctrlSig) {
-        ctrls.innerHTML = `${canToggle ? UI.mini({ label: hidden ? "show" : "hide", act: "toggle", name: p.name, cls: hidden ? "hideon" : "" }) : ""}${kickBtn}`;
+        ctrls.innerHTML = `${canToggle ? UI.button({ label: hidden ? "show" : "hide", act: "toggle", name: p.name, tone: hidden ? "sun" : "plain", size: "xs" }) : ""}${kickBtn}`;
         ctrls.dataset.sig = ctrlSig;
       }
 
@@ -976,33 +1017,16 @@
       R.histList.innerHTML = `<p class="empty">no rounds yet. be the first.</p>`;
       return;
     }
-    R.histList.innerHTML = `<div class="hist">${s.history.slice().reverse().slice(0, 6).map((h) => `
-      <div class="histrow">
-        <span class="rnum">R${h.roundId + 1}</span>
-        <span><span class="hw">${esc(h.word || "?")}</span> · <span class="hg">${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</span></span>
-        <span class="verdict ${h.judgment ? "ok" : "no"}">${h.judgment ? "right" : "wrong"}</span>
-      </div>`).join("")}</div>`;
+    R.histList.innerHTML = `<div class="row-list tight">${s.history.slice().reverse().slice(0, 6).map((h) => UI.row({
+      cls: "histrow",
+      lead: `<span class="rnum">R${h.roundId + 1}</span>`,
+      body: `<b class="hw">${esc(h.word || "?")}</b><small class="hg">${esc(h.activePlayer || "?")} guessed ${esc(h.guess || "—")}</small>`,
+      trail: `<span class="verdict ${h.judgment ? "ok" : "no"}">${h.judgment ? "right" : "wrong"}</span>`,
+    })).join("")}</div>`;
   }
 
-  // ── collapsible help segments (no popups) ───────────────────────────────
-  function rulesBody() {
-    return `
-      <p><b>Cooperative.</b> Everyone is on the same side, trying to get the guesser to their word.</p>
-      <div class="rule-step"><span class="n">1</span><div><b>Write a clue.</b> Everyone except the guesser writes exactly one word. Don’t show it to anyone.</div></div>
-      <div class="rule-step"><span class="n">2</span><div><b>Compare.</b> Identical clues cancel out. The group can also hide invalid clues.</div></div>
-      <div class="rule-step"><span class="n">3</span><div><b>Guess.</b> The guesser sees only the surviving clues and makes a guess. Everyone else rules on it.</div></div>
-      <div class="rule-step"><span class="n">4</span><div><b>Again.</b> Any player can start the next round; the guesser rotates.</div></div>
-      <p><b>Valid:</b> proper nouns, numbers, acronyms, onomatopoeia. <b>Invalid:</b> translations, homophones, made-up words.</p>
-      <p>If you disconnect, rejoin with the same name to take your seat back. Kicks are votes: a majority of the other connected players has to agree.</p>`;
-  }
-
-  function privacyBody() {
-    return `<p class="policy-big">NO!</p><p><b>No tracking. No nothing.</b></p>`;
-  }
-
-  function creditsBody() {
-    return `<p>Built for <b>Lord Reset</b>. Original idea by <b>cjquines</b> — thank you. A from-scratch copy, no accounts, no nothing.</p>`;
-  }
+  // ── help folds: the same blocks as the landing ───────────────────────────
+  function rulesBody() { return UI.rules(); }
 
   function openHelp(kind) {
     const roomId = kind === "rules" ? "roomRules" : "roomPrivacy";
@@ -1056,7 +1080,16 @@
       }
       copyBurst(btn);
     } catch (e) {
-      prompt("copy this link", url);
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      let done = false;
+      try { done = document.execCommand("copy"); } catch (err) { done = false; }
+      ta.remove();
+      toast(done ? "invite link copied" : url, done ? 2400 : 9000);
     }
   }
 
@@ -1109,6 +1142,8 @@
       }
       if (intent === "spectate") joinRoom("", null);
       else joinRoom(name, opts);
+    } else if (form.dataset.form === "change-room") {
+      changeRoom(data.get("room"));
     } else if (form.dataset.form === "action") {
       const value = String(data.get("value") || "").trim();
       if (!value) return;
@@ -1125,7 +1160,6 @@
   const ACTIONS = {
     rules: () => openHelp("rules"),
     privacy: () => openHelp("privacy"),
-    manage: () => UI.toggleDisc("roomManage"),
     home: leaveToHome,
     "jump-start": () => {
       const band = $("#joinBand");
@@ -1135,7 +1169,7 @@
     theme: toggleTheme,
     copy: copyInvite,
     leave: leaveToHome,
-    change: changeRoom,
+    change: openChangeRoom,
     start: () => act("soft", "clue"),
     next: () => act("soft", "clue"),
     skip: () => act("phase", "clue"),

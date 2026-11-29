@@ -28,11 +28,20 @@ judges.
   (2→1, 3→2, 4→2, 5→3); votes toggle and clear on disconnect.
 - A big, sun-yellow **copy invite link** button at the top of the room; it
   swaps to `✓ link copied` and throws an ink-edged confetti burst.
-- One **Manage room** fold: change, leave, theme (the stage keeps its own skip).
-- Shared UI components with no native `<select>`, `<details>`,
-  `<input type=range>` or checkboxes. Dropdown options, disclosure headers and
-  Manage actions are all one 44px `UI.row` line with 11/13 padding and a 12px
-  radius, and every dropdown is anchored 6px under its own button.
+- A rebuilt game board: scoreboard stubs, a spotlight stage with phase rail and
+  timer ring, a **clue wall** of player lines, and one right-hand rail for the
+  room facts, round log, settings and rules. No duplicate header menu.
+- One **Room settings** fold: change room (inline form, no browser prompt),
+  leave, theme. The stage keeps its own skip.
+- **Three primitives, one look.** `UI.button`, `UI.row` and `UI.panel` build the
+  whole product; every dropdown option, disclosure header, rules step, player
+  line, log line and settings action is the same row (46px min height, 11×14
+  padding, 12px radius, 4px gap). Dropdowns are anchored 6px under their
+  button. The landing and the game share the exact same rules block.
+- One spacing scale (`4/8/12/16/24/32/48/64`) and one radius set across the
+  landing, gate and game.
+- No native `<select>`, `<details>`, `<input type=range>`, checkboxes, prompts
+  or popups.
 - Everything animated: phase stamps, word flips, count-ups, slider, disclosures,
   timer ring, confetti, verdict shakes.
 

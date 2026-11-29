@@ -1,52 +1,52 @@
-/* just one! — shared UI components. No native selects, details, ranges or checkboxes. */
+/* just one! — shared UI.
+   Three primitives — button, row, panel — plus four controls, two atoms.
+   Landing and game use the same instances, so spacing cannot drift. */
 (() => {
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const actAttr = (act, name) =>
+    `${act ? ` data-act="${esc(act)}"` : ""}${name ? ` data-name="${esc(name)}"` : ""}`;
 
   const UI = { esc };
 
-  UI.button = ({ label, act, tone = "", size = "", type = "button", cls = "", name = "", id = "" }) =>
-    `<button class="btn ${tone} ${size} ${cls}" type="${type}"${id ? ` id="${id}"` : ""}${act ? ` data-act="${esc(act)}"` : ""}${name ? ` data-name="${esc(name)}"` : ""}>${label}</button>`;
+  // ── 1. button: every clickable that is not a line ──────────────────────
+  UI.button = ({ label, act, name = "", tone = "ink", size = "md", type = "button", cls = "", id = "" }) =>
+    `<button class="btn btn-${tone} btn-${size} ${cls}" type="${type}"${id ? ` id="${id}"` : ""}${actAttr(act, name)}>${label}</button>`;
 
-  UI.mini = ({ label, act, name = "", cls = "", id = "" }) =>
-    `<button class="mini ${cls}" type="button"${id ? ` id="${id}"` : ""} data-act="${esc(act)}"${name ? ` data-name="${esc(name)}"` : ""}>${label}</button>`;
-
-  UI.field = ({ label, control, hint = "", cls = "", tag = "label" }) =>
-    `<${tag} class="field ${cls}"><span>${esc(label)}</span>${control}${hint ? `<small class="field-hint">${esc(hint)}</small>` : ""}</${tag}>`;
-
-  UI.stat = ({ label, value = 0, id, tone = "good" }) =>
-    `<div class="sticker stat stat-${tone}"><span>${esc(label)}</span><b id="${id}">${value}</b></div>`;
-
-  UI.pill = (text, cls = "") => `<span class="pill ${cls}">${text}</span>`;
-
-  UI.row = ({ label, act, icon = "", name = "", cls = "", glyph = false }) =>
-    `<button class="ui-row ${cls}" type="button" data-act="${esc(act)}"${name ? ` data-name="${esc(name)}"` : ""}><span>${esc(label)}</span>${icon ? `<i${glyph ? " data-theme-glyph" : ""}>${esc(icon)}</i>` : ""}</button>`;
-
-  UI.tag = (text, cls = "") => `<span class="tag ${cls}">${esc(text)}</span>`;
-
-  UI.intent = (value = "play") => `<div class="intent" role="tablist" aria-label="Play or spectate">
-    <button type="button" class="intent-btn ${value === "play" ? "on" : ""}" data-intent="play" role="tab" aria-selected="${value === "play"}">Play</button>
-    <button type="button" class="intent-btn ${value === "spectate" ? "on" : ""}" data-intent="spectate" role="tab" aria-selected="${value === "spectate"}">Spectate</button>
-  </div>
-  <input type="hidden" id="j-intent" name="intent" value="${value}">`;
-
-  UI.avatar = (name) => {
-    let hue = 0;
-    for (const ch of name || "?") hue = (hue * 31 + ch.charCodeAt(0)) || 0;
-    return `<span class="avatar c${Math.abs(hue) % 4}">${esc((name || "?").slice(0, 1).toUpperCase())}</span>`;
+  // ── 2. row: the only stacked line in the app ────────────────────────────
+  // Used by dropdown options, disclosure heads, management actions, rules,
+  // player lines and the round log. One set of paddings, one hover.
+  UI.row = ({ lead = "", label = "", sub = "", body = "", trail = "", icon = "", act, name = "", cls = "", glyph = false }) => {
+    const text = body || `<b class="row-label">${label}</b>${sub ? `<small class="row-sub">${sub}</small>` : ""}`;
+    const inner = `${lead ? `<span class="row-lead">${lead}</span>` : ""}<span class="row-text">${text}</span>${trail ? `<span class="row-trail">${trail}</span>` : ""}${icon ? `<i class="row-glyph"${glyph ? " data-theme-glyph" : ""}>${esc(icon)}</i>` : ""}`;
+    const attrs = `class="row ${cls}"${actAttr(act, name)}`;
+    return act
+      ? `<button type="button" ${attrs}>${inner}</button>`
+      : `<div ${attrs}>${inner}</div>`;
   };
 
-  UI.segmented = ({ kind, options, value }) => `
-    <div class="seg" role="radiogroup" aria-label="${esc(kind)}">
-      ${options.map((o) => `<button class="seg-btn ${o.id === value ? "on" : ""}" type="button" data-${esc(kind)}="${esc(o.id)}" role="radio" aria-checked="${o.id === value}"><b>${esc(o.label)}</b>${o.sub ? `<i>${esc(o.sub)}</i>` : ""}</button>`).join("")}
-    </div>`;
+  // ── 3. panel: the only card ─────────────────────────────────────────────
+  UI.panel = ({ title = "", kicker = "", actions = "", body = "", cls = "", id = "" }) => {
+    const head = (title || kicker || actions)
+      ? `<div class="panel-head">${kicker ? `<span class="kicker">${kicker}</span>` : ""}${title ? `<h2 class="panel-title">${title}</h2>` : ""}${actions ? `<span class="panel-actions">${actions}</span>` : ""}</div>`
+      : "";
+    return `<section class="panel ${cls}"${id ? ` id="${id}"` : ""}>${head}${body}</section>`;
+  };
 
+  // stat: a panel variant, big number over a label
+  UI.stat = ({ label, value = 0, id, tone = "mint" }) =>
+    `<div class="stat stat-${tone}"><b id="${id}">${value}</b><span>${esc(label)}</span></div>`;
+
+  // ── controls ────────────────────────────────────────────────────────────
   UI.select = ({ id, inputId, name, options, value }) => {
     const cur = options.find((o) => o.id === value) || options[0];
     return `<div class="select" data-select id="${id}">
       <button type="button" class="select-btn" data-select-btn aria-expanded="false"><span data-select-label>${esc(cur.label)}</span><i>▾</i></button>
       <div class="select-menu" data-select-menu role="listbox">
-        ${options.map((o) => `<button type="button" class="ui-row select-opt ${o.id === cur.id ? "on" : ""}" data-select-opt data-value="${esc(o.id)}" role="option" aria-selected="${o.id === cur.id}"><span>${esc(o.label)}</span><i>${o.id === cur.id ? "✓" : ""}</i></button>`).join("")}
+        ${options.map((o) => {
+          const on = o.id === cur.id;
+          return `<button type="button" class="row select-opt ${on ? "on" : ""}" data-select-opt data-value="${esc(o.id)}" role="option" aria-selected="${on}"><span class="row-text"><b class="row-label">${esc(o.label)}</b></span><i class="row-glyph">${on ? "✓" : ""}</i></button>`;
+        }).join("")}
       </div>
       <input type="hidden" id="${inputId}" name="${name}" value="${esc(cur.id)}">
     </div>`;
@@ -70,12 +70,50 @@
   };
 
   UI.disclosure = ({ id, title, body, cls = "", open = false }) => `
-    <div class="disc fold ${cls} ${open ? "open" : ""}" data-disc id="${id}">
-      <button type="button" class="disc-head ui-row" data-disc-head aria-expanded="${open}"><span>${title}</span><i>+</i></button>
+    <div class="disc ${cls} ${open ? "open" : ""}" data-disc id="${id}">
+      <button type="button" class="row disc-head" data-disc-head aria-expanded="${open}"><span class="row-text"><b class="row-label">${title}</b></span><i class="row-glyph">+</i></button>
       <div class="disc-body"><div class="disc-inner">${body}</div></div>
     </div>`;
 
-  UI.sticker = (content, cls = "", id = "") => `<section class="sticker ${cls}"${id ? ` id="${id}"` : ""}>${content}</section>`;
+  UI.segmented = ({ kind, options, value }) => `
+    <div class="seg seg-${esc(kind)}" role="radiogroup" aria-label="${esc(kind)}">
+      ${options.map((o) => `<button class="seg-btn ${o.id === value ? "on" : ""}" type="button" data-${esc(kind)}="${esc(o.id)}" role="radio" aria-checked="${o.id === value}"><b>${esc(o.label)}</b>${o.sub ? `<i>${esc(o.sub)}</i>` : ""}</button>`).join("")}
+    </div>`;
+
+  // ── atoms ───────────────────────────────────────────────────────────────
+  UI.tag = (text, cls = "") => `<span class="tag ${cls}">${esc(text)}</span>`;
+
+  UI.avatar = (name, size = "") => {
+    let hue = 0;
+    for (const ch of name || "?") hue = (hue * 31 + ch.charCodeAt(0)) || 0;
+    return `<span class="avatar c${Math.abs(hue) % 4} ${size}">${esc((name || "?").slice(0, 1).toUpperCase())}</span>`;
+  };
+
+  // ── shared content blocks (identical on the landing and in the game) ────
+  const RULES = [
+    ["Write one word", "Everyone but the guesser writes a single clue. Keep it to yourself."],
+    ["Compare", "Identical clues cancel out. The room may also hide any clue it thinks is unfair."],
+    ["Guess", "The guesser sees the surviving clues and says the word out loud once."],
+    ["Again", "Any player starts the next round and the guesser rotates."],
+  ];
+
+  UI.rules = () => `
+    <div class="rule-list">
+      ${RULES.map(([title, text], i) => UI.row({
+        lead: `<i class="rule-num">${i + 1}</i>`,
+        label: esc(title), sub: esc(text), cls: "rule",
+      })).join("")}
+    </div>
+    <div class="rule-notes">
+      <p><b>Fair clues:</b> proper nouns, numbers, acronyms and sounds are fine.
+        Translations, homophones and invented words are not.</p>
+      <p><b>Kicks are votes:</b> most of the other connected players have to agree.
+        Rejoin with the same name to get your seat back.</p>
+    </div>`;
+
+  UI.privacy = () => `<p class="policy-big">NO!</p><p class="policy-line"><b>No tracking. No nothing.</b></p>`;
+
+  UI.credits = () => `<p>Built for <b>Lord Reset</b>. Original idea by <b>cjquines</b> — thank you. A from-scratch copy: no accounts, no nothing.</p>`;
 
   // ── slider runtime ──────────────────────────────────────────────────────
   function sliderState(el) {
@@ -169,11 +207,11 @@
       const on = o === opt;
       o.classList.toggle("on", on);
       o.setAttribute("aria-selected", on);
-      const icon = o.querySelector("i");
+      const icon = o.querySelector(".row-glyph");
       if (icon) icon.textContent = on ? "✓" : "";
     });
     const lab = el.querySelector("[data-select-label]");
-    if (lab) lab.textContent = (opt.querySelector("span") || opt).textContent;
+    if (lab) lab.textContent = (opt.querySelector(".row-label") || opt).textContent;
     const input = el.querySelector("input[type=hidden]");
     input.value = value;
     if (fire) input.dispatchEvent(new Event("change", { bubbles: true }));
