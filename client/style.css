@@ -1187,3 +1187,43 @@ body.has-bottombar #view { padding-bottom: 100px; }
 .slider-hint.swap { animation: hintin 0.3s var(--ease); }
 .slider-track:focus-visible { outline: 3px solid var(--rust); outline-offset: 4px; }
 .disc.open .disc-body { height: auto; opacity: 1; }
+
+/* ── bigger glass bottom bar ────────────────────────────────────────────── */
+.bottombar {
+  bottom: 18px; gap: 6px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 20px 60px rgba(5, 10, 15, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.55),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  max-width: min(660px, calc(100% - 20px));
+  overflow: hidden;
+}
+.bottombar::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, 0.32) 38%, transparent 58%);
+  background-size: 240% 100%;
+  animation: glass-glint 9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes glass-glint {
+  0%, 100% { background-position: 120% 0; }
+  50% { background-position: -20% 0; }
+}
+.bottombar > * { position: relative; z-index: 1; }
+.bb-name { font-size: 25px; padding: 0 16px 0 8px; letter-spacing: -0.04em; }
+.bb-sep { height: 28px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.bb-btn { font-size: 14px; padding: 11px 16px; border-radius: 12px; }
+.bb-btn:hover { background: color-mix(in srgb, var(--sun) 85%, transparent); color: #15130f; }
+body.has-bottombar #view { padding-bottom: 140px; }
+body.has-bottombar .toast { bottom: 128px; }
+@media (max-width: 620px) {
+  .bottombar { bottom: 12px; padding: 8px 9px; gap: 2px; border-radius: 20px; }
+  .bb-name { font-size: 20px; padding: 0 10px 0 5px; }
+  .bb-btn { font-size: 12px; padding: 9px 11px; }
+  body.has-bottombar #view { padding-bottom: 118px; }
+  body.has-bottombar .toast { bottom: 106px; }
+}
