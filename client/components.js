@@ -207,38 +207,36 @@
   function toggleDisc(el, open) {
     if (!el) return;
     const body = el.querySelector(".disc-body");
+    const head = el.querySelector("[data-disc-head]");
     const next = open === undefined ? !el.classList.contains("open") : open;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || document.hidden) {
       el.classList.toggle("open", next);
       body.style.height = "";
       body.style.opacity = "";
-      el.querySelector("[data-disc-head]").setAttribute("aria-expanded", next);
+      head.setAttribute("aria-expanded", next);
       return;
     }
     clearTimeout(el._anim);
+    const h = body.scrollHeight;
     if (next) {
       el.classList.add("open");
       body.style.height = "0px";
       body.style.opacity = "0";
-      const h = body.scrollHeight;
-      const expand = () => { body.style.height = h + "px"; body.style.opacity = "1"; };
-      requestAnimationFrame(expand);
-      setTimeout(expand, 40);
+      void body.offsetHeight;
+      body.style.height = h + "px";
+      body.style.opacity = "1";
       el._anim = setTimeout(() => { body.style.height = ""; body.style.opacity = ""; }, 380);
     } else {
-      body.style.height = body.scrollHeight + "px";
+      body.style.height = h + "px";
       body.style.opacity = "1";
-      const collapse = () => { body.style.height = "0px"; body.style.opacity = "0"; };
-      requestAnimationFrame(collapse);
-      setTimeout(collapse, 40);
-      el._anim = setTimeout(() => {
-        el.classList.remove("open");
-        body.style.height = "";
-        body.style.opacity = "";
-      }, 380);
+      void body.offsetHeight;
+      el.classList.remove("open");
+      body.style.height = "0px";
+      body.style.opacity = "0";
+      el._anim = setTimeout(() => { body.style.height = ""; body.style.opacity = ""; }, 380);
     }
-    el.querySelector("[data-disc-head]").setAttribute("aria-expanded", next);
+    head.setAttribute("aria-expanded", next);
   }
 
   UI.setSlider = (id, value) => setSlider(document.getElementById(id), value);
