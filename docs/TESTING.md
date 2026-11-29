@@ -22,7 +22,8 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
 - Landing: 0 `<select>`, 0 `<details>`, 0 `input[type=range]`, 0 anchors.
 - Slider tick/keyboard updates the hidden `#j-diff` and label.
 - Mode list opens inline and writes `#j-mode`.
-- Rules/privacy/credits disclosures animate open and closed.
+- Landing rules/privacy/credits disclosures animate open and closed; the game
+  sidebar has rules only (no policy).
 - Play/Spectate hides the name/tuning and shows a SPECTATING tag after joining.
 - Kick: one vote shows `kick 1/N`, target stays; threshold removes the target.
 - Bottom bar shows on the landing/gate, hides in the room.

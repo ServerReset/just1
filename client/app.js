@@ -515,14 +515,12 @@
         ${UI.mini({ label: "change room", act: "change" })}
         ${UI.mini({ label: "leave room", act: "leave" })}
         ${UI.mini({ label: "rules", act: "rules" })}
-        ${UI.mini({ label: "privacy", act: "privacy" })}
         <button class="mini" type="button" data-act="theme" data-theme-glyph>☾</button>
         ${UI.mini({ label: "skip round", act: "skip", id: "manageSkip" })}
       </div>`,
     });
 
     const roomRules = UI.disclosure({ id: "roomRules", title: "Rules", cls: "mini", body: rulesBody() });
-    const roomPrivacy = UI.disclosure({ id: "roomPrivacy", title: "Privacy", cls: "mini", body: privacyBody() });
 
     view.innerHTML = `
       <div class="wrap room" id="roomRoot">
@@ -553,7 +551,7 @@
 
         <div class="game-main">
           ${stage}
-          <aside class="side-stack">${info}${log}${manage}${roomRules}${roomPrivacy}</aside>
+          <aside class="side-stack">${info}${log}${manage}${roomRules}</aside>
         </div>
 
         <section class="players-wrap" id="playersCard">
@@ -1006,14 +1004,7 @@
   }
 
   function privacyBody() {
-    return `
-      <p class="policy-big">NO.</p>
-      <p><b>No accounts.</b> No email, no password, no “sign in with”.</p>
-      <p><b>No tracking.</b> No cookies, no analytics, no pixels, no ad network.</p>
-      <p><b>No database.</b> Rooms live in memory and disappear when everyone leaves.</p>
-      <p><b>No selling.</b> There is nothing to sell. We don’t even know who you are.</p>
-      <p>The only thing kept is in your own browser: your name, the room, a session token and your theme. Clear it and we forget you instantly.</p>
-      <p><b>That’s the whole policy.</b> It is a joke, but it is also true.</p>`;
+    return `<p class="policy-big">NO!</p><p><b>No tracking. No nothing.</b></p>`;
   }
 
   function creditsBody() {
