@@ -51,6 +51,26 @@ UI.segmented({
 Renders `data-pace` buttons; the app's `setPace()` owns the selected state and
 hidden input. `kind: "intent"` is used by `UI.intent()` for Play/Spectate.
 
+## Row (one look for every list line)
+
+```js
+UI.row({ label: "change room", act: "change", icon: "↗" });
+UI.row({ label: "theme", act: "theme", icon: "☾", glyph: true });
+```
+
+Every stacked line on the site — dropdown options, disclosure headers and the
+Manage-room actions — is this one primitive, so they share identical spacing:
+
+```css
+--row-h: 44px; --row-y: 11px; --row-x: 13px;
+--row-r: 12px; --row-gap: 3px; --row-font: 14px;
+```
+
+A row is `display:flex; justify-content:space-between`, so the label sits left
+and the right-hand `<i>` carries a glyph: `+` on folded disclosures, `✓` on the
+chosen option, an arrow on Manage actions. Hover and the open/selected state
+both paint the sun yellow, so the page has exactly one "active line" look.
+
 ## Select (no native `<select>`)
 
 ```js
@@ -58,8 +78,13 @@ UI.select({ id: "modeSelect", inputId: "j-mode", name: "mode", value: "one",
   options: [{ id: "one", label: "just one — hide duplicate clues" }] });
 ```
 
-The button toggles an inline, animated menu. Choosing writes the hidden input
-and dispatches `change`, so existing app listeners keep working.
+The dropdown is a standard anchored menu: `.select-menu` is
+`position:absolute; top:calc(100% + 6px); left:0; right:0`, so it always hangs
+off the bottom edge of its own button, matches the button width and never sits
+inside a collapsed fold. It animates opacity/transform, gets
+`visibility:hidden` when closed and closes on outside click or Escape. Options
+are `UI.row` lines with a `✓` on the selected one. Choosing writes the hidden
+input and dispatches `change`, so existing app listeners keep working.
 
 ## Slider (no native `<input type=range>`)
 
@@ -78,11 +103,14 @@ UI.disclosure({ id: "rulesPanel", title: "Rules, in detail", body: "…" });
 UI.toggleDisc("rulesPanel", true);
 ```
 
-Animates height and opacity; falls back to instant open for reduced-motion or
-hidden tabs. `.disc.mini` is the sidebar variant.
+Animates height and opacity in both directions (the close target is applied in
+the same frame, so it cannot be skipped by throttling). Falls back to instant
+open for reduced-motion or hidden tabs. Headers are `UI.row` lines, so
+`.disc.mini` differs only in where it is placed, never in spacing.
 
 ## Rules
 
 - No native `<select>`, `<details>`, `<input type=range>` or checkboxes.
+- One row system: any new list line uses `UI.row` and the `--row-*` tokens.
 - All interactive controls are buttons/roles with keyboard support.
 - Components do not know the game; they only emit UI events/values.

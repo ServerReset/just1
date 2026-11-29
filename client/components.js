@@ -19,6 +19,9 @@
 
   UI.pill = (text, cls = "") => `<span class="pill ${cls}">${text}</span>`;
 
+  UI.row = ({ label, act, icon = "", name = "", cls = "", glyph = false }) =>
+    `<button class="ui-row ${cls}" type="button" data-act="${esc(act)}"${name ? ` data-name="${esc(name)}"` : ""}><span>${esc(label)}</span>${icon ? `<i${glyph ? " data-theme-glyph" : ""}>${esc(icon)}</i>` : ""}</button>`;
+
   UI.tag = (text, cls = "") => `<span class="tag ${cls}">${esc(text)}</span>`;
 
   UI.intent = (value = "play") => `<div class="intent" role="tablist" aria-label="Play or spectate">
@@ -43,7 +46,7 @@
     return `<div class="select" data-select id="${id}">
       <button type="button" class="select-btn" data-select-btn aria-expanded="false"><span data-select-label>${esc(cur.label)}</span><i>▾</i></button>
       <div class="select-menu" data-select-menu role="listbox">
-        ${options.map((o) => `<button type="button" class="select-opt ${o.id === cur.id ? "on" : ""}" data-select-opt data-value="${esc(o.id)}" role="option" aria-selected="${o.id === cur.id}">${esc(o.label)}</button>`).join("")}
+        ${options.map((o) => `<button type="button" class="ui-row select-opt ${o.id === cur.id ? "on" : ""}" data-select-opt data-value="${esc(o.id)}" role="option" aria-selected="${o.id === cur.id}"><span>${esc(o.label)}</span><i>${o.id === cur.id ? "✓" : ""}</i></button>`).join("")}
       </div>
       <input type="hidden" id="${inputId}" name="${name}" value="${esc(cur.id)}">
     </div>`;
@@ -68,7 +71,7 @@
 
   UI.disclosure = ({ id, title, body, cls = "", open = false }) => `
     <div class="disc fold ${cls} ${open ? "open" : ""}" data-disc id="${id}">
-      <button type="button" class="disc-head" data-disc-head aria-expanded="${open}"><span>${title}</span><i>+</i></button>
+      <button type="button" class="disc-head ui-row" data-disc-head aria-expanded="${open}"><span>${title}</span><i>+</i></button>
       <div class="disc-body"><div class="disc-inner">${body}</div></div>
     </div>`;
 
@@ -166,9 +169,11 @@
       const on = o === opt;
       o.classList.toggle("on", on);
       o.setAttribute("aria-selected", on);
+      const icon = o.querySelector("i");
+      if (icon) icon.textContent = on ? "✓" : "";
     });
     const lab = el.querySelector("[data-select-label]");
-    if (lab) lab.textContent = opt.textContent;
+    if (lab) lab.textContent = (opt.querySelector("span") || opt).textContent;
     const input = el.querySelector("input[type=hidden]");
     input.value = value;
     if (fire) input.dispatchEvent(new Event("change", { bubbles: true }));

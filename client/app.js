@@ -193,10 +193,7 @@
     const roomControl = `<div class="input-dice"><input id="j-room" name="room" maxlength="32" placeholder="pick a room" required><button class="dice" type="button" data-act="dice" title="Surprise me" aria-label="Random room name">⚄</button></div>`;
     const nameControl = `<input id="j-name" name="name" maxlength="24" value="${esc(load("name"))}" placeholder="your name">`;
     const modeControl = UI.select({ id: "modeSelect", inputId: "j-mode", name: "mode", options: modeOptions, value: "one" });
-    const moreBody = `<div class="field-row">
-      <div class="field"><span>mode</span>${modeControl}<small class="field-hint" id="mode-hint">Duplicate clues are hidden.</small></div>
-      <div class="field"><span>custom words</span><input id="j-custom" name="custom" placeholder="comma, separated"><small class="field-hint">Overrides the difficulty list.</small></div>
-    </div>`;
+    const moreBody = `<div class="field"><span>custom words</span><input id="j-custom" name="custom" placeholder="comma, separated"><small class="field-hint">Overrides the difficulty list.</small></div>`;
     const folds = [
       UI.disclosure({ id: "rulesPanel", title: "Rules, in detail", body: rulesBody() }),
       UI.disclosure({ id: "privacyPanel", title: "Privacy, allegedly", body: privacyBody() }),
@@ -238,6 +235,7 @@
             </div>
             ${UI.slider({ id: "diffSlider", inputId: "j-diff", name: "difficulty", min: 1, max: 5, value: 1, label: "difficulty", steps: sliderSteps, cls: "play-only" })}
             <div class="field play-only"><span class="field-label">timer</span>${UI.segmented({ kind: "pace", options: paceOptions, value: defaultPace })}<input type="hidden" id="j-pace" name="pace" value="${esc(defaultPace)}"></div>
+            <div class="field play-only"><span>mode</span>${modeControl}<small class="field-hint" id="mode-hint">Duplicate clues are hidden.</small></div>
             ${UI.disclosure({ id: "moreOptions", title: "more options", cls: "mini play-only", body: moreBody })}
             ${UI.button({ label: "Join the room →", type: "submit", cls: "wide-btn", id: "joinSubmit" })}
           </form>`, "ticket rise")}
@@ -510,13 +508,10 @@
 
     const manage = UI.disclosure({
       id: "roomManage", title: "Manage room", cls: "mini",
-      body: `<div class="manage-grid">
-        ${UI.mini({ label: "copy invite", act: "copy" })}
-        ${UI.mini({ label: "change room", act: "change" })}
-        ${UI.mini({ label: "leave room", act: "leave" })}
-        ${UI.mini({ label: "rules", act: "rules" })}
-        <button class="mini" type="button" data-act="theme" data-theme-glyph>☾</button>
-        ${UI.mini({ label: "skip round", act: "skip", id: "manageSkip" })}
+      body: `<div class="row-list">
+        ${UI.row({ label: "change room", act: "change", icon: "↗" })}
+        ${UI.row({ label: "leave room", act: "leave", icon: "←" })}
+        ${UI.row({ label: "theme", act: "theme", icon: "☾", glyph: true })}
       </div>`,
     });
 
@@ -533,7 +528,7 @@
             <span class="round-tag ghost" id="specTag" hidden>SPECTATING</span>
           </div>
           <div class="room-actions">
-            ${UI.button({ label: "copy invite", act: "copy", tone: "ghost", size: "small" })}
+            ${UI.button({ label: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg> copy invite link`, act: "copy", cls: "copy-link" })}
             ${UI.button({ label: "manage", act: "manage", tone: "ghost", size: "small" })}
           </div>
         </div>
@@ -583,7 +578,6 @@
     R.tblMode = $("#tblMode");
     R.tblDiff = $("#tblDiff");
     R.tblPace = $("#tblPace");
-    R.manageSkip = $("#manageSkip");
     R.histList = $("#histList");
     R.specCount = $("#specCount");
     R.timerFill.style.strokeDasharray = `${2 * Math.PI * 19}`;
@@ -675,7 +669,6 @@
     setText(R.tblMode, modeName(s.mode));
     setText(R.tblDiff, s.difficultyLabel || "easy");
     setText(R.tblPace, PACE_LABEL[s.timer?.pace] || s.timer?.pace || "normal");
-    setHidden(R.manageSkip, s.spectating);
     setText(R.specCount, s.spectators ? `${s.spectators} watching` : "");
     S.clockOffset = (s.serverNow || Date.now() / 1000) - Date.now() / 1000;
     updateTimer(s);
@@ -1051,8 +1044,43 @@
 
   async function copyInvite() {
     const url = location.origin + BASE + "/room/" + encodeURIComponent(S.room || "");
-    try { await navigator.clipboard.writeText(url); toast("invite link copied"); }
-    catch (e) { prompt("copy this link", url); }
+    const btn = document.querySelector(".copy-link");
+    const label = btn ? btn.innerHTML : "";
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("invite link copied — send it to the group");
+      if (btn) {
+        btn.innerHTML = "✓ link copied";
+        btn.classList.add("copied");
+        setTimeout(() => { if (btn) { btn.innerHTML = label; btn.classList.remove("copied"); } }, 1600);
+      }
+      copyBurst(btn);
+    } catch (e) {
+      prompt("copy this link", url);
+    }
+  }
+
+  function copyBurst(el) {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const box = document.createElement("div");
+    box.className = "copy-burst";
+    box.style.left = `${r.left + r.width / 2}px`;
+    box.style.top = `${r.top + r.height / 2}px`;
+    const colors = ["var(--sun)", "var(--mint)", "var(--sky)", "var(--rust)"];
+    for (let i = 0; i < 16; i++) {
+      const bit = document.createElement("i");
+      const a = Math.random() * Math.PI * 2;
+      const d = 40 + Math.random() * 55;
+      bit.style.setProperty("--dx", `${Math.cos(a) * d}px`);
+      bit.style.setProperty("--dy", `${Math.sin(a) * d}px`);
+      bit.style.background = colors[i % colors.length];
+      bit.style.animationDelay = `${Math.random() * 0.08}s`;
+      bit.style.transform = `rotate(${Math.random() * 360}deg)`;
+      box.appendChild(bit);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 900);
   }
 
   // ── events ──────────────────────────────────────────────────────────────

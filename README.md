@@ -26,9 +26,13 @@ judges.
 - Play or **spectate** from one join form.
 - **Proportional kicks**: a majority of the other connected players must vote
   (2→1, 3→2, 4→2, 5→3); votes toggle and clear on disconnect.
-- One **Manage room** fold: copy, change, leave, rules, privacy, theme, skip.
+- A big, sun-yellow **copy invite link** button at the top of the room; it
+  swaps to `✓ link copied` and throws an ink-edged confetti burst.
+- One **Manage room** fold: change, leave, theme (the stage keeps its own skip).
 - Shared UI components with no native `<select>`, `<details>`,
-  `<input type=range>` or checkboxes.
+  `<input type=range>` or checkboxes. Dropdown options, disclosure headers and
+  Manage actions are all one 44px `UI.row` line with 11/13 padding and a 12px
+  radius, and every dropdown is anchored 6px under its own button.
 - Everything animated: phase stamps, word flips, count-ups, slider, disclosures,
   timer ring, confetti, verdict shakes.
 
