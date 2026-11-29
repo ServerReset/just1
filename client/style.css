@@ -1186,3 +1186,4 @@ body.has-bottombar #view { padding-bottom: 100px; }
 .slider-hint { margin: 6px 0 0; font-size: 12px; font-style: italic; font-family: var(--serif); opacity: 0.85; }
 .slider-hint.swap { animation: hintin 0.3s var(--ease); }
 .slider-track:focus-visible { outline: 3px solid var(--rust); outline-offset: 4px; }
+.disc.open .disc-body { height: auto; opacity: 1; }
