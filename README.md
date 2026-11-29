@@ -55,6 +55,8 @@ judges.
   panel.
 - Everything animated: phase stamps, word flips, count-ups, slider, disclosures,
   timer ring, confetti, verdict shakes.
+- A global footer invites people to **browse the source on GitHub**, fork it and
+  make it their own (MIT).
 
 ## Run
 

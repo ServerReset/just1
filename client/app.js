@@ -224,7 +224,7 @@
             <div class="poster-actions rise" style="--d:.16s">${UI.button({ label: "Start a room →", act: "jump-start", size: "lg" })}</div>
           </div>
           ${UI.panel({
-            cls: "demo tilt-r rise",
+            cls: "demo rise",
             body: `<span class="kicker">a round, roughly</span>
               <div class="demo-word">APPLE</div>
               <div class="demo-clues"><span>red</span><span class="gone">fruit</span><span>pie</span><span>newton</span></div>

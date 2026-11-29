@@ -22,7 +22,10 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
 ### Components and spacing
 
 - Landing and game: 0 `<select>`, 0 `<details>`, 0 `input[type=range]`,
-  0 checkboxes, 0 anchors, 0 `prompt`/`alert`/`confirm`.
+  0 checkboxes, 0 `prompt`/`alert`/`confirm`. Exactly one anchor — the GitHub
+  link in the global footer (`target="_blank" rel="noopener"`).
+- No layout element is rotated: `.panel`, `.disc`, `.stat`, `.ticket`, `.gate`,
+  `.kicker` and the word card all report `transform: none`.
 - Row contract: `.disc-head`, `.select-opt`, `.rule`, `.player`, `.histrow` and
   `.info-row` all inherit `--row-h: 46px`, `--row-y/x: 11px 14px`,
   `--row-r: 12px`, `--row-gap: 4px`.
@@ -44,16 +47,22 @@ python3 tests/test_timer.py   # clue/compare/guess/judge expiry and auto-verdict
 
 ### Motion and sound
 
-- Panels report a non-zero rotation (`ticket -0.7°`, `demo 1°`, `kicker -1.6°`);
-  stats alternate `-2.4/+1.8/-1.4/+2.2°`; `.copy-link` sits at `1.4°`.
 - `--spring` is `cubic-bezier(0.34, 1.85, 0.5, 1)`; `.btn` transitions
-  transform and bounces on hover/press.
+  transform and bounces (lift + scale, no rotation) on hover/press.
 - A correct verdict adds `.verdict-stamp.ok`, 32 confetti pieces and stage tone
   `ok`; a wrong verdict renders `.womp-stamp` with the text `womp womp`.
 - `Room settings → Sound` flips `[data-sound-glyph]` between `♪` and `×` and
   persists `just1.sound`.
 - Pointerdown on any `.btn` spawns six `.copy-burst i` particles.
 - Privacy: `.policy-big` starts ~22px below the fold's inner top.
+
+### Footer
+
+- Present on the landing, the gate and inside a room.
+- Carries one prominent link to `https://github.com/ServerReset/just1` with
+  `target="_blank"` and `rel="noopener"`, plus the “Take the code. Make it
+  yours.” pitch.
+- At maximum scroll the footer base clears the floating bar by ~60px.
 
 ### Controls
 

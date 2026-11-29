@@ -88,8 +88,10 @@ fall back to instant for reduced-motion or hidden tabs.
 
 - `--spring: cubic-bezier(0.34, 1.85, 0.5, 1)` is the default easing for
   transforms; hover states lift, lean and scale, `:active` squashes.
-- Every panel carries `--tilt` (0.4–1.6°, alternating). `.rise` animates
-  `translate`, never `transform`, so it cannot erase a panel's angle.
+- No layout element is rotated. Springiness comes from lift + scale + squash,
+  never skew; only the verdict/womp stamps and the phase stamp carry a small
+  rotation.
+- `.rise` animates `translate`, never `transform`.
 - Taps spawn six particles (`tapBurst`), the copy button its own 16.
 - Correct verdict: confetti + a four-note fanfare. Wrong verdict: a
   `womp womp` stamp and a four-note descending slide. `Room settings → Sound`
@@ -133,3 +135,5 @@ typography are identical in both places. Add a rule in one file, not two.
 - A new card is a `UI.panel`.
 - A new clickable is a `UI.button`.
 - Use the `--s*`, `--r*` and `--row-*` tokens. No one-off pixel gaps.
+- The only anchor in the product is the GitHub link in the global footer;
+  everything else stays a button.
