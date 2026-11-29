@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>just one! · one word, one guess</title>
+<meta name="description" content="Just One — the cooperative one-word clue game. Write a clue, hide the duplicates, help the guesser. Hosted at lordreset.duckdns.org/just1.">
+<meta name="theme-color" content="#fbf6ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/just1/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/just1/static/style.css?v=46">
+<script src="/just1/static/components.js?v=46"></script>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<div id="app">
+
+  <main id="view" aria-live="polite"></main>
+</div>
+
+<div id="bottombar" class="bottombar" hidden>
+  <span class="bb-name">just <em>one</em>!</span>
+  <span class="bb-sep" aria-hidden="true"></span>
+  <button class="bb-btn" type="button" data-act="rules">rules</button>
+  <button class="bb-btn" type="button" data-act="privacy">privacy</button>
+  <button class="bb-btn" type="button" data-act="theme" data-theme-glyph>☾</button>
+</div>
+
+<div id="netwarn" class="netwarn" hidden role="alert" aria-live="assertive">
+  <div class="netwarn-icon" aria-hidden="true">⚠</div>
+  <div class="netwarn-copy">
+    <strong>CONNECTION LOST</strong>
+    <span>the game is frozen — trying to reconnect. don’t close this tab.</span>
+  </div>
+  <button class="netwarn-btn" type="button" data-net-reload>reload</button>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="/just1/static/app.js?v=46"></script>
+</body>
+</html>
