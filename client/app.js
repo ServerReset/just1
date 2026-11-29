@@ -541,7 +541,7 @@
 
     const wall = UI.panel({
       cls: "wall", id: "playersCard", title: "the clue wall",
-      actions: `<span class="kicker" id="specCount"></span>`,
+      actions: `<span class="kicker" id="clueCount"></span><span class="kicker" id="specCount"></span>`,
       body: `<div class="p-list" id="plist"></div>`,
     });
 
@@ -614,6 +614,7 @@
     R.tblPace = $("#tblPace");
     R.histList = $("#histList");
     R.specCount = $("#specCount");
+    R.clueCount = $("#clueCount");
     R.timerFill.style.strokeDasharray = `${2 * Math.PI * 19}`;
     updateThemeGlyphs();
     R.phasebar.innerHTML = STEPS.map(([id, label], i) =>
@@ -710,6 +711,9 @@
     setText(R.tblDiff, s.difficultyLabel || "easy");
     setText(R.tblPace, PACE_LABEL[s.timer?.pace] || s.timer?.pace || "normal");
     setText(R.specCount, s.spectators ? `${s.spectators} watching` : "");
+    const writers = s.players.filter((p) => p.name !== s.activePlayer);
+    const inCount = writers.filter((p) => (s.clues[p.name] || {}).submitted).length;
+    setText(R.clueCount, s.phase === "wait" || !writers.length ? "" : `${inCount}/${writers.length} clues in`);
     S.clockOffset = (s.serverNow || Date.now() / 1000) - Date.now() / 1000;
     updateTimer(s);
     updateHistory(s);
