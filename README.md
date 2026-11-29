@@ -2,6 +2,7 @@
 
 A self-hosted, dependency-free web clone of **Just One**, the cooperative word
 game. Live at **[lordreset.duckdns.org/just1](https://lordreset.duckdns.org/just1/)**.
+Source: **[github.com/ServerReset/just1](https://github.com/ServerReset/just1)**.
 
 > **Thank you, cjquines.** The game and the original web app are
 > [cjquines](https://cjquines.com/)'s. This is a from-scratch rewrite with a
